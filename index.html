@@ -300,8 +300,8 @@ footer{text-align:center;color:var(--sub);font-size:.75rem;padding:20px}
 // ================= PAGE D'ACCUEIL =================
 // À chaque mise à jour : change le numéro de version et décris les changements ci-dessous.
 // Une ligne = un changement. Tu peux utiliser un peu de HTML (<b>gras</b>). Liste vide [] = pas de bloc "Nouveautés".
-const APP_VERSION = "1.0";
-const UPDATE_NOTES = ["Première version du jeu !",];
+const APP_VERSION = "1.1";
+const UPDATE_NOTES = ["<b>Synchronisation entre appareils</b> : les timers des packs, tes pièces et ta collection se mettent à jour en direct sur tous tes appareils."];
 
 (function initSplash(){
   const splash = document.getElementById("splash");
@@ -417,6 +417,9 @@ let packsOpened = 0;
 let collection = {};
 let lastDaily = "";   // date (AAAA-MM-JJ) de la dernière récompense du jour récupérée
 let lastBadge = -1;   // dernier nombre affiché sur la pastille (pour déclencher l'animation quand il change)
+// dernière ouverture de chaque pack (timestamp ms), synchronisée entre appareils via Firestore
+let packTimes = {commun:0, rarete:0, mega:0};
+let unsubscribeSelf = null;   // écouteur temps réel sur le document du joueur
 // seuil de copies + coût en pièces pour passer du niveau courant au suivant
 const LEVEL_THRESHOLDS = {1:4, 2:8, 3:16, 4:32}; // niveau 5 = max, pas de seuil
 const LEVEL_COSTS = {1:25, 2:50, 3:100, 4:300};
@@ -425,6 +428,13 @@ function localKey(){ return uid ? "pdp_account_"+uid : ""; }
 function loadLocalCache(){
   if(!uid) return null;
   try{ return JSON.parse(localStorage.getItem(localKey())||"null"); }catch(e){ return null; }
+}
+// fusionne des timers distants/en cache dans packTimes en gardant toujours la valeur la plus récente
+function mergePackTimes(t){
+  if(!t || typeof t !== "object") return;
+  for(const k of Object.keys(packTimes)){
+    packTimes[k] = Math.max(packTimes[k] || 0, Number(t[k]) || 0);
+  }
 }
 async function saveProgress(){
   if(!uid) return false;
@@ -437,6 +447,7 @@ async function saveProgress(){
     packsOpened: Number(packsOpened) || 0,
     collection: migrateCollection(collection),
     lastDaily: String(lastDaily || ""),
+    packTimes: {...packTimes},
     weeklyBest: weeklyBest && weeklyBest.week === currentWeekKey() ? weeklyBest : null
   };
 
@@ -457,12 +468,61 @@ async function saveProgress(){
   }
 }
 function resetLocalState(){
+  stopSelfSync();
   myScore = 0; coins = 0; packsOpened = 0; collection = {};
   lastDaily = "";
+  packTimes = {commun:0, rarete:0, mega:0};
   weeklyBest = null;
   lotteryPot = 0;
   lotteryBet = 0;
   updateScoreDisplay(); updatePackCount();
+  refreshCooldowns();
+}
+
+// ---- Synchronisation temps réel entre appareils ----
+function stopSelfSync(){
+  if(unsubscribeSelf){ unsubscribeSelf(); unsubscribeSelf = null; }
+}
+function startSelfSync(){
+  stopSelfSync();
+  if(!uid) return;
+  const myUid = uid;
+  unsubscribeSelf = firestore.collection("scores").doc(myUid).onSnapshot(doc=>{
+    if(uid !== myUid || !doc.exists) return;
+    // nos propres écritures locales déclenchent aussi un snapshot : inutile de les réappliquer
+    if(doc.metadata.hasPendingWrites) return;
+    const d = doc.data() || {};
+
+    // les timers sont toujours fusionnés (valeur la plus récente gagne)
+    mergePackTimes(d.packTimes);
+
+    // pendant une ouverture de pack, l'état local est en cours de modification : on ne l'écrase pas
+    if(!packBusy){
+      if(d.pseudo) pseudo = d.pseudo;
+      coins = Number(d.coins) || 0;
+      packsOpened = Number(d.packsOpened) || 0;
+      collection = migrateCollection(d.collection);
+      lastDaily = d.lastDaily || "";
+      weeklyBest = d.weeklyBest || null;
+      myScore = computeScore();
+
+      document.getElementById("userInput").value = pseudo;
+      updateScoreDisplay();
+      updatePackCount();
+      if(document.getElementById("view-collection").style.display !== "none") renderCollection();
+      if(document.getElementById("view-lottery").style.display !== "none" && lotteryPot <= 0) updateLotteryUI();
+    }
+    refreshCooldowns();
+  }, err=>console.error("Synchronisation:", err));
+}
+// récupère les anciens timers stockés dans le localStorage (avant la synchro) pour ne pas les perdre
+function migrateOldTimers(){
+  if(!uid) return;
+  const old = {};
+  for(const k of Object.keys(packTimes)){
+    old[k] = parseInt(localStorage.getItem(`pdp_last_${uid}_${k}`) || "0", 10) || 0;
+  }
+  mergePackTimes(old);
 }
 
 // nombre de cartes qui ont assez de copies pour monter de niveau (comme le bouton « ⬆ Niv. X »)
@@ -795,6 +855,7 @@ auth.onAuthStateChanged(async (user)=>{
     uid = user.uid;
     setLoggedInUI(true);
     pseudo = pendingPseudo || (user.email || "").replace("@pack.local","");
+    packTimes = {commun:0, rarete:0, mega:0};
 
     // affichage instantané depuis le cache local propre à ce compte, le temps de récupérer Firestore
     const cached = loadLocalCache();
@@ -806,6 +867,7 @@ auth.onAuthStateChanged(async (user)=>{
       collection = migrateCollection(cached.collection);
       lastDaily = cached.lastDaily || "";
       weeklyBest = cached.weeklyBest || null;
+      mergePackTimes(cached.packTimes);
       myScore = computeScore();
     }
     document.getElementById("userInput").value = pseudo;
@@ -826,6 +888,7 @@ auth.onAuthStateChanged(async (user)=>{
         collection = migrateCollection(d.collection);
         lastDaily = d.lastDaily || "";
         weeklyBest = d.weeklyBest || null;
+        mergePackTimes(d.packTimes);
         document.getElementById("userInput").value = pseudo;
         myScore = computeScore();
         remoteLoaded = true;
@@ -834,11 +897,18 @@ auth.onAuthStateChanged(async (user)=>{
       console.error("Lecture Firestore impossible:", e);
     }
 
+    // reprend les anciens timers du localStorage (une seule fois utile, puis tout passe par Firestore)
+    migrateOldTimers();
+
     updateScoreDisplay();
     updatePackCount();
+    refreshCooldowns();
     // Ne jamais écraser Firestore avec un cache potentiellement ancien si la lecture distante a échoué.
     if(remoteLoaded || !cached) await saveProgress();
     if(document.getElementById("view-collection").style.display !== "none") renderCollection();
+
+    // à partir de maintenant, tout changement venant d'un autre appareil est appliqué en direct
+    startSelfSync();
   }else{
     uid = null;
     resetLocalState();
@@ -854,11 +924,18 @@ const PACKS = {
   rarete:  {cooldownMs: 3*60*1000, count:3, label:"Pack Rareté",  btnId:"openRareteBtn", cdId:"cdRarete"},
   mega:  {cooldownMs: 60*60*1000, count:5, label:"Pack Mega",  btnId:"openMegaBtn", cdId:"cdMega"}
 };
-function cooldownKey(key){
-  return uid ? `pdp_last_${uid}_${key}` : `pdp_last_${key}`;
+// Les timers vivent dans packTimes, synchronisé via Firestore (scores/{uid}.packTimes).
+function lastOpen(key){ return packTimes[key] || 0; }
+function setLastOpen(key){
+  const now = Date.now();
+  packTimes[key] = now;
+  if(uid){
+    // écriture immédiate et ciblée : seul ce pack est modifié, les autres timers ne sont pas touchés
+    firestore.collection("scores").doc(uid)
+      .set({packTimes: {[key]: now}}, {merge:true})
+      .catch(e=>console.error("Sauvegarde timer:", e));
+  }
 }
-function lastOpen(key){ return parseInt(localStorage.getItem(cooldownKey(key))||"0",10); }
-function setLastOpen(key){ localStorage.setItem(cooldownKey(key), Date.now()); }
 function remainingMs(key){
   const elapsed = Date.now() - lastOpen(key);
   return Math.max(0, PACKS[key].cooldownMs - elapsed);
