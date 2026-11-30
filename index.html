@@ -662,12 +662,13 @@ document.getElementById("tabLottery").addEventListener("click", ()=>switchTab("l
 document.getElementById("tabBoss").addEventListener("click", ()=>switchTab("boss"));
 function switchTab(tab){
   if(tab !== "lottery" && lotteryPot > 0) lotteryCash();   // on n'abandonne pas une cagnotte en changeant d'onglet
-  ["packs","collection","lottery"].forEach(t=>{
+  ["packs","collection","lottery","boss"].forEach(t=>{
     document.getElementById("view-"+t).style.display = t===tab ? "" : "none";
     document.getElementById("tab"+t[0].toUpperCase()+t.slice(1)).classList.toggle("active", t===tab);
   });
   if(tab==="collection") renderCollection();
   if(tab==="lottery") updateLotteryUI();
+  if(tab==="boss") renderBoss();
 }
 function spawnOrbs(count=18, duration=1400){
   const field = document.createElement("div");
