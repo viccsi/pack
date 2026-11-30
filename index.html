@@ -659,6 +659,7 @@ function updatePackCount(){
 document.getElementById("tabPacks").addEventListener("click", ()=>switchTab("packs"));
 document.getElementById("tabCollection").addEventListener("click", ()=>switchTab("collection"));
 document.getElementById("tabLottery").addEventListener("click", ()=>switchTab("lottery"));
+document.getElementById("tabBoss").addEventListener("click", ()=>switchTab("boss"));
 function switchTab(tab){
   if(tab !== "lottery" && lotteryPot > 0) lotteryCash();   // on n'abandonne pas une cagnotte en changeant d'onglet
   ["packs","collection","lottery"].forEach(t=>{
@@ -1362,6 +1363,258 @@ document.getElementById("lotQuick").addEventListener("click", e=>{
 // avertit si on quitte la page avec une cagnotte en jeu (elle serait perdue)
 window.addEventListener("beforeunload", e=>{
   if(lotteryPot > 0){ e.preventDefault(); e.returnValue = ""; }
+});
+
+// ================= ONGLET BOSS =================
+// ---- À PERSONNALISER ----
+// name : nom du boss (affiché dans la bulle une fois débloqué) · hp : cœurs du boss
+// need : nombre de cartes DIFFÉRENTES découvertes à avoir, par rareté (commune / rare / epique / legendaire)
+const BOSSES = [
+  {name:"Le Gardien",    hp:20, need:{commune:5}},
+  {name:"La Brute",      hp:30, need:{commune:8, rare:4, epique:1}},
+  {name:"Roi des Potes", hp:40, need:{commune:12, rare:6, epique:3, legendaire:1}},
+];
+const CARD_HP = 5;      // cœurs d'une carte
+const DECK_SIZE = 3;    // cartes dans le deck
+const FIGHT_RULES = {attackDamage:1, defenseHeal:2, sneakyDamage:3};   // attaque bat sournois / défense bat attaque / sournois bat défense
+function cardMaxHp(c, entry){ return CARD_HP; }   // ex : CARD_HP + entry.level - 1 pour que le niveau donne plus de vie
+function onBossVictory(index, boss){
+  // appelé une fois à chaque victoire. Exemple de récompense :
+  // coins += 100; saveProgress(); updateScoreDisplay();
+}
+const BOSS_RARITY_LABEL = {commune:"Communes", rare:"Rares", epique:"Épiques", legendaire:"Légendaires"};
+const BOSS_ACTIONS = {
+  attack:  {label:"Attaque",  icon:"⚔️", sub:`−${FIGHT_RULES.attackDamage} ❤️ au sournois`},
+  defense: {label:"Défense",  icon:"🛡️", sub:`+${FIGHT_RULES.defenseHeal} ❤️ contre l’attaque`},
+  sneaky:  {label:"Sournois", icon:"🥷", sub:`−${FIGHT_RULES.sneakyDamage} ❤️ à la défense`}
+};
+const BOSS_BEATS = {attack:"sneaky", defense:"attack", sneaky:"defense"};   // la clé bat la valeur
+ 
+let bossScreen = "road";   // road | select | fight
+let bossSel = -1;
+let bossPicked = [];
+let bossFight = null;
+function bossReset(){ bossScreen = "road"; bossSel = -1; bossPicked = []; bossFight = null; }
+ 
+function bossOwned(){
+  const o = {commune:0, rare:0, epique:0, legendaire:0};
+  for(const c of cards){ if(collection[c.name]) o[c.rarity]++; }
+  return o;
+}
+function bossReady(b){
+  const o = bossOwned();
+  return Object.entries(b.need).every(([r,n]) => o[r] >= n);
+}
+const bossHearts = (hp, max) => "❤️".repeat(Math.max(0, hp)) + "🖤".repeat(Math.max(0, max - hp));
+const bossBg = c => c.image ? `style="background-image:linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.55)), url('${c.image}')"` : "";
+ 
+function renderBoss(){
+  const area = document.getElementById("bossArea");
+  if(bossScreen === "select") return renderBossSelect(area);
+  if(bossScreen === "fight") return renderBossFight(area);
+  renderBossRoad(area);
+}
+ 
+function renderBossRoad(area){
+  const o = bossOwned();
+  let html = `<div class="boss-road">`;
+  BOSSES.forEach((b,i) => {
+    const open = bossReady(b);
+    if(i > 0) html += `<div class="boss-link${open ? "" : " locked"}"></div>`;
+    html += `<button class="boss-node${open ? "" : " locked"}" data-i="${i}" aria-pressed="${i === bossSel}" aria-label="${open ? escapeHtml(b.name) + " (prêt à combattre)" : "Boss verrouillé"}"><span class="bn-name">${open ? escapeHtml(b.name) : "???"}</span>${open ? '<span class="bn-badge" aria-hidden="true">⚔️</span>' : ""}</button>`;
+  });
+  html += `<div class="boss-dashes" aria-hidden="true"></div><div class="boss-soon">PROCHAINEMENT</div></div>`;
+  if(bossSel < 0){
+    html += `<div class="boss-info"><span class="boss-hint">Touche un boss pour voir les cartes requises.</span></div>`;
+  }else{
+    const b = BOSSES[bossSel], ok = bossReady(b);
+    const rows = Object.entries(b.need).map(([r,n]) => {
+      const met = o[r] >= n;
+      return `<div class="boss-req${met ? " met" : ""}"><span class="boss-dot" style="background:var(--${r})"></span><span class="boss-rl">${BOSS_RARITY_LABEL[r]}</span><span class="boss-rc">${met ? "✓ " : ""}${Math.min(o[r], n)}/${n}</span></div>`;
+    }).join("");
+    html += `<div class="boss-info"><span class="boss-name${ok ? "" : " locked"}">${ok ? escapeHtml(b.name) : "???"}</span><div class="boss-need">Cartes requises</div><div class="boss-reqs">${rows}</div>
+      <button class="open-btn boss-fight" id="bossFightBtn" ${ok ? "" : "disabled"}>⚔️ Fight</button>
+      <div class="boss-fhint">${ok ? "Tout est prêt, choisis ton deck !" : "Il te manque encore des cartes."}</div></div>`;
+  }
+  area.innerHTML = html;
+}
+ 
+function renderBossSelect(area){
+  const b = BOSSES[bossSel];
+  const mine = cards.filter(c => collection[c.name]);
+  bossPicked = bossPicked.filter(n => mine.some(c => c.name === n));
+  const grid = mine.length < DECK_SIZE
+    ? `<div class="empty">Il te faut au moins ${DECK_SIZE} cartes pour constituer un deck.</div>`
+    : `<div class="bf-grid">` + mine.map(c => {
+        const sel = bossPicked.includes(c.name);
+        const max = Math.max(1, cardMaxHp(c, collection[c.name]));
+        return `<button class="bfcard bf-pick r-${c.rarity}${sel ? " sel" : ""}" data-n="${escapeHtml(c.name)}" aria-pressed="${sel}" ${bossBg(c)}><span class="bf-rar">${labels[c.rarity]}</span><span class="bf-tick">✓</span><div class="bf-nm">${escapeHtml(c.name)}</div><div class="bf-hh">${bossHearts(max, max)}</div></button>`;
+      }).join("") + `</div>`;
+  area.innerHTML = `<button class="bf-back" id="bfBackRoad">← Retour aux boss</button>
+    <div class="bf-panel bf-boss"><div class="bf-bubble">${escapeHtml(b.name)}</div><div class="bf-bosshp"><div class="bf-hpbar"><span style="width:100%"></span></div><div class="bf-hptxt">❤️ ${b.hp}/${b.hp}</div></div></div>
+    <div class="bf-sub">Choisis ${DECK_SIZE} cartes pour ton deck</div>
+    ${grid}
+    <div class="bf-count">${bossPicked.length}/${DECK_SIZE} cartes choisies</div>
+    <button class="open-btn" id="bfGo" ${bossPicked.length === DECK_SIZE ? "" : "disabled"}>⚔️ Lancer le combat</button>`;
+}
+ 
+function bossStartFight(){
+  const b = BOSSES[bossSel];
+  bossFight = {
+    deck: bossPicked.map(n => {
+      const c = cards.find(x => x.name === n);
+      const max = Math.max(1, cardMaxHp(c, collection[c.name]));
+      return {c, hp:max, max};
+    }),
+    active:0, bossHp:b.hp, lastP:null, lastB:null, shown:null, win:null,
+    log:"À toi de jouer : choisis ta première action.", busy:false, over:null
+  };
+  bossScreen = "fight";
+  renderBoss();
+}
+ 
+function renderBossFight(area){
+  const f = bossFight, b = BOSSES[bossSel];
+  const pct = Math.max(0, f.bossHp) / b.hp * 100;
+  const deck = f.deck.map((d,i) => {
+    const cls = d.hp <= 0 ? "dead" : (i === f.active ? "active" : "wait");
+    return `<div class="bfcard r-${d.c.rarity} ${cls}" ${i === f.active ? 'id="bfActive"' : ""} ${bossBg(d.c)}><span class="bf-rar">${labels[d.c.rarity]}</span><div class="bf-nm">${escapeHtml(d.c.name)}</div><div class="bf-hh">${bossHearts(d.hp, d.max)}</div></div>`;
+  }).join("");
+  const cp = f.shown ? BOSS_ACTIONS[f.shown.p].icon : "❔";
+  const cb = f.shown && f.shown.b ? BOSS_ACTIONS[f.shown.b].icon : "❔";
+  const wc = f.win === "me" ? ["win","lose"] : f.win === "boss" ? ["lose","win"] : ["",""];
+  const acts = Object.entries(BOSS_ACTIONS).map(([k,a]) => {
+    const banned = f.lastP === k;
+    return `<button class="bf-act" data-a="${k}" ${f.busy || f.over || banned ? "disabled" : ""}><span class="bf-ico">${a.icon}</span>${a.label}<small>${banned ? "pas 2 fois de suite" : a.sub}</small></button>`;
+  }).join("");
+  area.innerHTML = `
+    <div class="bf-panel bf-boss" id="bfBossPanel"><div class="bf-bubble">${escapeHtml(b.name)}</div>
+      <div class="bf-bosshp" id="bfBossHp"><div class="bf-hpbar"><span style="width:${pct}%"></span></div><div class="bf-hptxt">❤️ ${Math.max(0, f.bossHp)}/${b.hp}</div></div></div>
+    <div class="bf-versus">
+      <div><div class="bf-choice ${wc[0]}">${cp}</div><div class="bf-who">Toi</div></div>
+      <div class="bf-vs">VS</div>
+      <div><div class="bf-choice ${wc[1]}">${cb}</div><div class="bf-who">Boss</div></div>
+    </div>
+    <div class="bf-log" aria-live="polite">${f.log}</div>
+    <div class="bf-deck">${deck}</div>
+    <div class="bf-actions">${acts}</div>
+    <div class="bf-rules">⚔️ bat 🥷 · 🛡️ bat ⚔️ · 🥷 bat 🛡️<br>Pas deux fois de suite la même action (le boss non plus).</div>
+    ${f.over ? bossEndBox() : ""}`;
+}
+ 
+function bossEndBox(){
+  const f = bossFight, won = f.over === "win", b = BOSSES[bossSel];
+  const left = f.deck.filter(d => d.hp > 0).length;
+  return `<div class="bf-end"><div class="bf-endbox"><h2>${won ? "🏆 Victoire !" : "💀 Défaite"}</h2>
+    <p>${won ? `${escapeHtml(b.name)} est vaincu. Il te reste ${left} carte(s) en vie.` : `Tes ${DECK_SIZE} cartes sont tombées face à ${escapeHtml(b.name)}.`}</p>
+    <button class="open-btn" id="bfAgain">${won ? "Rejouer" : "Réessayer avec ce deck"}</button>
+    ${won ? "" : `<button class="open-btn" id="bfChange" style="background:#31354d;color:var(--text);box-shadow:none;margin-top:10px">Changer de deck</button>`}
+    <button class="open-btn" id="bfLeave" style="background:#31354d;color:var(--text);box-shadow:none;margin-top:10px">Retour aux boss</button></div></div>`;
+}
+ 
+function bossFloat(id, text, kind){
+  const el = document.getElementById(id);
+  if(!el) return;
+  const s = document.createElement("span");
+  s.className = "bf-float " + kind;
+  s.textContent = text;
+  el.appendChild(s);
+  setTimeout(() => s.remove(), 1200);
+}
+function bossShake(id){
+  const el = document.getElementById(id);
+  if(el){ el.classList.add("bf-shake"); setTimeout(() => el.classList.remove("bf-shake"), 400); }
+}
+ 
+async function bossPlay(a){
+  const f = bossFight, b = BOSSES[bossSel];
+  if(!f || f.busy || f.over || a === f.lastP) return;
+  f.busy = true;
+  const opts = Object.keys(BOSS_ACTIONS).filter(k => k !== f.lastB);
+  const bAct = opts[Math.floor(Math.random() * opts.length)];
+  f.shown = {p:a, b:null}; f.win = null; f.log = "Le boss réfléchit…";
+  renderBoss();
+  await sleep(700);
+ 
+  f.shown.b = bAct; f.lastP = a; f.lastB = bAct;
+  const R = FIGHT_RULES;
+  let text = "Même choix : il ne se passe rien.", fx = null;
+  if(a !== bAct){
+    const meWins = BOSS_BEATS[a] === bAct;
+    const w = meWins ? a : bAct;
+    f.win = meWins ? "me" : "boss";
+    const card = f.deck[f.active];
+    if(w === "attack"){
+      fx = {t: meWins ? "boss" : "me", d:-R.attackDamage};
+      text = meWins ? `Ton attaque surprend son coup sournois : −${R.attackDamage} ❤️ pour le boss.` : `Son attaque surprend ton coup sournois : −${R.attackDamage} ❤️ pour ta carte.`;
+    }else if(w === "sneaky"){
+      fx = {t: meWins ? "boss" : "me", d:-R.sneakyDamage};
+      text = meWins ? `Ton coup sournois perce sa défense : −${R.sneakyDamage} ❤️ pour le boss.` : `Son coup sournois perce ta défense : −${R.sneakyDamage} ❤️ pour ta carte.`;
+    }else{
+      fx = {t: meWins ? "me" : "boss", d:R.defenseHeal};
+      text = meWins ? `Ta défense bloque son attaque : +${R.defenseHeal} ❤️ pour ta carte.` : `Sa défense bloque ton attaque : +${R.defenseHeal} ❤️ pour le boss.`;
+    }
+    if(fx.t === "boss"){
+      const before = f.bossHp;
+      f.bossHp = Math.min(b.hp, f.bossHp + fx.d);
+      fx.real = f.bossHp - before;
+    }else{
+      const before = card.hp;
+      card.hp = Math.min(card.max, card.hp + fx.d);
+      fx.real = card.hp - before;
+    }
+    if(fx.d > 0 && fx.real === 0) text += " (déjà au maximum)";
+  }
+  f.log = text;
+  renderBoss();
+  if(fx){
+    const id = fx.t === "boss" ? "bfBossHp" : "bfActive";
+    if(fx.real !== 0) bossFloat(id, (fx.real > 0 ? "+" : "") + fx.real + " ❤️", fx.real > 0 ? "heal" : "dmg");
+    if(fx.real < 0) bossShake(fx.t === "boss" ? "bfBossPanel" : "bfActive");
+  }
+  await sleep(1000);
+ 
+  if(f.bossHp <= 0){
+    f.over = "win";
+    onBossVictory(bossSel, b);
+  }else if(f.deck[f.active].hp <= 0){
+    const k = f.deck[f.active].c.name;
+    const next = f.deck.findIndex(d => d.hp > 0);
+    if(next === -1){ f.over = "lose"; }
+    else{ f.active = next; f.log = `💀 ${k} est KO ! ${f.deck[next].c.name} prend le relais.`; }
+  }
+  f.busy = false;
+  if(bossScreen === "fight") renderBoss();
+}
+ 
+// un seul écouteur pour tout l'onglet (survit aux re-rendus)
+document.getElementById("bossArea").addEventListener("click", e => {
+  const t = e.target;
+  const node = t.closest(".boss-node");
+  if(node){
+    const i = Number(node.dataset.i);
+    bossSel = (bossSel === i) ? -1 : i;
+    return renderBoss();
+  }
+  if(t.closest("#bossFightBtn")){
+    if(bossSel < 0 || !bossReady(BOSSES[bossSel])) return;
+    bossPicked = []; bossScreen = "select";
+    return renderBoss();
+  }
+  const pick = t.closest(".bf-pick");
+  if(pick){
+    const n = pick.dataset.n;
+    if(bossPicked.includes(n)) bossPicked = bossPicked.filter(x => x !== n);
+    else if(bossPicked.length < DECK_SIZE) bossPicked.push(n);
+    return renderBoss();
+  }
+  if(t.closest("#bfGo")){ if(bossPicked.length === DECK_SIZE) bossStartFight(); return; }
+  if(t.closest("#bfBackRoad")){ bossScreen = "road"; return renderBoss(); }
+  const act = t.closest(".bf-act");
+  if(act) return bossPlay(act.dataset.a);
+  if(t.closest("#bfAgain")) return bossStartFight();
+  if(t.closest("#bfChange")){ bossPicked = []; bossFight = null; bossScreen = "select"; return renderBoss(); }
+  if(t.closest("#bfLeave")){ bossFight = null; bossScreen = "road"; return renderBoss(); }
 });
 
 // ---- Leaderboard partagé (Firestore) ----
