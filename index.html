@@ -1372,9 +1372,9 @@ window.addEventListener("beforeunload", e=>{
 // name : nom du boss (affiché dans la bulle une fois débloqué) · hp : cœurs du boss
 // need : nombre de cartes DIFFÉRENTES découvertes à avoir, par rareté (commune / rare / epique / legendaire)
 const BOSSES = [
-  {name:"Boss 1",    hp:20, need:{commune:8, rare:4, epique:1}},
-  {name:"Boss 2",      hp:30, need:{commune:10, rare:8, epique:5}},
-  {name:"Boss 3", hp:40, need:{commune:12, rare:8, epique:5, legendaire:3}},
+  {id:"boss 1", name:"Boss 1", hp:20, need:[{rarity:"commune", n:8}, {rarity:"rare", n:4}, {rarity:"epique", n:1}]},
+  {id:"boss 2", name:"Boss 2", hp:30, need:[{rarity:"commune", n:6, level:2}, {rarity:"rare", n:6}, {rarity:"epique", n:4}]},
+  {id:"boss 3", name:"Boss 3", hp:40, need:[{rarity:"commune", n:6, level:3}, {rarity:"rare", n:4, level:2}, {rarity:"epique", n:5}, {rarity:"legendaire", n:1}]},
 ];
 const CARD_HP = 5;      // cœurs d'une carte
 const DECK_SIZE = 3;    // cartes dans le deck
@@ -1398,27 +1398,36 @@ let bossPicked = [];
 let bossFight = null;
 function bossReset(){ bossScreen = "road"; bossSel = -1; bossPicked = []; bossFight = null; }
  
-function bossOwned(){
-  const o = {commune:0, rare:0, epique:0, legendaire:0};
-  for(const c of cards){ if(collection[c.name]) o[c.rarity]++; }
-  return o;
+function bossNeeds(b)
+{
+  if(Array.isArray(b.need)) return b.need.map(x => ({rarity:x.rarity, n:x.n, level:x.level || 1}));
+  return Object.entries(b.need || {}).map(([rarity,n]) => ({rarity, n, level:1}));   // ancien format {commune:5}
 }
-function bossReady(b){
-  const o = bossOwned();
-  return Object.entries(b.need).every(([r,n]) => o[r] >= n);
+// nombre de cartes de cette rareté possédées au niveau demandé OU PLUS
+function bossCount(rarity, level)
+{
+  let n = 0;
+  for(const c of cards){
+    const e = collection[c.name];
+    if(c.rarity === rarity && e && (Number(e.level) || 1) >= level) n++;
+  }
+  return n;
 }
+function bossReady(b){ return bossNeeds(b).every(r => bossCount(r.rarity, r.level) >= r.n); }
+const bossReqLabel = r => BOSS_RARITY_LABEL[r.rarity] + (r.level > 1 ? ` niv. ${r.level}+` : "");
 const bossHearts = (hp, max) => "❤️".repeat(Math.max(0, hp)) + "🖤".repeat(Math.max(0, max - hp));
 const bossBg = c => c.image ? `style="background-image:linear-gradient(rgba(0,0,0,.1),rgba(0,0,0,.55)), url('${c.image}')"` : "";
  
-function renderBoss(){
+function renderBoss()
+{
   const area = document.getElementById("bossArea");
   if(bossScreen === "select") return renderBossSelect(area);
   if(bossScreen === "fight") return renderBossFight(area);
   renderBossRoad(area);
 }
  
-function renderBossRoad(area){
-  const o = bossOwned();
+function renderBossRoad(area)
+{
   let html = `<div class="boss-road">`;
   BOSSES.forEach((b,i) => {
     const open = bossReady(b);
@@ -1430,9 +1439,9 @@ function renderBossRoad(area){
     html += `<div class="boss-info"><span class="boss-hint">Touche un boss pour voir les cartes requises.</span></div>`;
   }else{
     const b = BOSSES[bossSel], ok = bossReady(b);
-    const rows = Object.entries(b.need).map(([r,n]) => {
-      const met = o[r] >= n;
-      return `<div class="boss-req${met ? " met" : ""}"><span class="boss-dot" style="background:var(--${r})"></span><span class="boss-rl">${BOSS_RARITY_LABEL[r]}</span><span class="boss-rc">${met ? "✓ " : ""}${Math.min(o[r], n)}/${n}</span></div>`;
+    const rows = bossNeeds(b).map(r => {
+      const have = bossCount(r.rarity, r.level), met = have >= r.n;
+      return `<div class="boss-req${met ? " met" : ""}"><span class="boss-dot" style="background:var(--${r.rarity})"></span><span class="boss-rl">${bossReqLabel(r)}</span><span class="boss-rc">${met ? "✓ " : ""}${Math.min(have, r.n)}/${r.n}</span></div>`;
     }).join("");
     html += `<div class="boss-info"><span class="boss-name${ok ? "" : " locked"}">${ok ? escapeHtml(b.name) : "???"}</span><div class="boss-need">Cartes requises</div><div class="boss-reqs">${rows}</div>
       <button class="open-btn boss-fight" id="bossFightBtn" ${ok ? "" : "disabled"}>⚔️ Fight</button>
