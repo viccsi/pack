@@ -539,13 +539,38 @@ document.getElementById("logoutBtn").addEventListener("click", ()=>{
 
 function migrateCollection(coll){
   const out = (coll && typeof coll === "object") ? {...coll} : {};
+  const now = Date.now();
   for(const k in out){
-    if(typeof out[k] === "number") out[k] = {count: out[k], level: 1};
-    else if(!out[k] || typeof out[k] !== "object") delete out[k];
-    else {
+    // Ancien format : la valeur était directement le nombre de copies.
+    if(typeof out[k] === "number"){
       out[k] = {
-        count: Number.isFinite(Number(out[k].count)) ? Number(out[k].count) : 0,
-        level: Number.isFinite(Number(out[k].level)) ? Number(out[k].level) : 1
+        count: out[k],
+        level: 1,
+        hp: CARD_HP,          // Les anciennes cartes commencent à 5 PV.
+        hpUpdatedAt: now     // Début du suivi de leur régénération.
+      };
+    }
+    else if(!out[k] || typeof out[k] !== "object"){
+      delete out[k];
+    }
+    else{
+      const old = out[k];
+      out[k] = {
+        // Le nombre de copies ne peut pas être négatif.
+        count: Number.isFinite(Number(old.count))
+          ? Math.max(0, Number(old.count))
+          : 0,
+        
+        // Le niveau d'une carte commence toujours à 1.
+        level: Number.isFinite(Number(old.level))
+          ? Math.max(1, Number(old.level))
+          : 1,
+        hp: Number.isFinite(Number(old.hp))
+          ? Math.max(0, Math.min(CARD_HP, Number(old.hp)))
+          : CARD_HP,
+        hpUpdatedAt: Number.isFinite(Number(old.hpUpdatedAt))
+          ? Number(old.hpUpdatedAt)
+          : now
       };
     }
   }
@@ -985,21 +1010,47 @@ const CARD_HP = 5;      // cœurs d'une carte
 const DECK_SIZE = 3;    // cartes dans le deck
 const FIGHT_RULES = {attackDamage:1, defenseHeal:2, sneakyDamage:3};   // attaque bat sournois / défense bat attaque / sournois bat défense
 function cardMaxHp(c, entry){ return CARD_HP; }   // ex : CARD_HP + entry.level - 1 pour que le niveau donne plus de vie
-function onBossVictory(index, boss){
-  // appelé une fois à chaque victoire
-  if (index === 0)
-  {
-    coins += 10; 
+
+// Rend à une carte 1 PV par heure, sans dépasser son maximum.
+function regenerateCardHp(entry){
+  if(!entry) return;
+  const now = Date.now();
+  const max = cardMaxHp(null, entry);
+  // Sécurise les données enregistrées
+  entry.hp = Math.max(0, Math.min(max, Number(entry.hp) || 0));
+  entry.hpUpdatedAt = Number(entry.hpUpdatedAt) || now;
+  // Une carte pleine ne stocke pas de temps d'avance.
+  if(entry.hp >= max){
+    entry.hp = max;
+    entry.hpUpdatedAt = now;
+    return;
   }
-  else if (index === 1)
-  {
-    coins += 25; 
+  // Calcule le nombre d'heures complètes écoulées.
+  const elapsed = Math.max(0, now - entry.hpUpdatedAt);
+  const recovered = Math.floor(elapsed / 3600000);
+  if(recovered > 0){
+    entry.hp = Math.min(max, entry.hp + recovered);
+    entry.hpUpdatedAt += recovered * 3600000;
+    // Si la carte est pleine, on réinitialise le compteur.
+    if(entry.hp >= max){
+      entry.hpUpdatedAt = now;
+    }
   }
-  else if (index == 2)
-  {
-    coins += 50; 
+}
+async function onBossVictory(index, boss){
+  // Récompenses en pièces selon la difficulté du boss.
+  if(index === 0){
+    coins += 10; // Boss facile
   }
-  saveProgress(); 
+  else if(index === 1){
+    coins += 25; // Boss moyen
+  }
+  else if(index === 2){
+    coins += 50; // Boss difficile
+  }
+  // Sauvegarde les pièces et la collection.
+  await saveProgress();
+  // Actualise l'affichage du score.
   updateScoreDisplay();
 }
 const BOSS_RARITY_LABEL = {commune:"Communes", rare:"Rares", epique:"Épiques", legendaire:"Légendaires"};
@@ -1071,16 +1122,38 @@ function renderBossRoad(area)
 function renderBossSelect(area){
   const b = BOSSES[bossSel];
   const mine = cards.filter(c => collection[c.name]);
-  bossPicked = bossPicked.filter(n => mine.some(c => c.name === n));
+  // Met à jour la régénération avant d'afficher les cartes.
+  mine.forEach(c => regenerateCardHp(collection[c.name]));
+  // Retire automatiquement les cartes qui ne sont plus disponibles.
+  bossPicked = bossPicked.filter(n =>
+    mine.some(c => c.name === n && collection[c.name].hp > 0)
+  );
   const grid = mine.length < DECK_SIZE
     ? `<div class="empty">Il te faut au moins ${DECK_SIZE} cartes pour constituer un deck.</div>`
     : `<div class="bf-grid">` + mine.map(c => {
+        const entry = collection[c.name];
         const sel = bossPicked.includes(c.name);
-        const max = Math.max(1, cardMaxHp(c, collection[c.name]));
-        return `<button class="bfcard bf-pick r-${c.rarity}${sel ? " sel" : ""}" data-n="${escapeHtml(c.name)}" aria-pressed="${sel}" ${bossBg(c)}><span class="bf-rar">${labels[c.rarity]}</span><span class="bf-tick">✓</span><div class="bf-nm">${escapeHtml(c.name)}</div><div class="bf-hh">${bossHearts(max, max)}</div></button>`;
+        const max = Math.max(1, cardMaxHp(c, entry));
+        const hp = entry.hp;
+        const ko = hp <= 0;
+
+        return `<button class="bfcard bf-pick r-${c.rarity}${sel ? " sel" : ""}${ko ? " ko" : ""}"
+          data-n="${escapeHtml(c.name)}"
+          aria-pressed="${sel}"
+          ${ko ? "disabled" : ""}
+          ${bossBg(c)}>
+          <span class="bf-rar">${labels[c.rarity]}</span>
+          <span class="bf-tick">✓</span>
+          <div class="bf-nm">${escapeHtml(c.name)}</div>
+          <div class="bf-hh">${bossHearts(hp, max)}</div>
+          <div class="bf-hptxt">${hp}/${max} PV</div>
+          ${ko ? `<div class="bf-ko">💀 KO</div>` : ""}
+        </button>`;
       }).join("") + `</div>`;
   area.innerHTML = `<button class="bf-back" id="bfBackRoad">← Retour aux boss</button>
-    <div class="bf-panel bf-boss"><div class="bf-bubble">${escapeHtml(b.name)}</div><div class="bf-bosshp"><div class="bf-hpbar"><span style="width:100%"></span></div><div class="bf-hptxt">❤️ ${b.hp}/${b.hp}</div></div></div>
+    <div class="bf-panel bf-boss"><div class="bf-bubble">${escapeHtml(b.name)}</div>
+    <div class="bf-bosshp"><div class="bf-hpbar"><span style="width:100%"></span></div>
+    <div class="bf-hptxt">❤️ ${b.hp}/${b.hp}</div></div></div>
     <div class="bf-sub">Choisis ${DECK_SIZE} cartes pour ton deck</div>
     ${grid}
     <div class="bf-count">${bossPicked.length}/${DECK_SIZE} cartes choisies</div>
@@ -1089,14 +1162,36 @@ function renderBossSelect(area){
  
 function bossStartFight(){
   const b = BOSSES[bossSel];
+  // Vérifie que le deck contient 3 cartes distinctes.
+  if(bossPicked.length !== DECK_SIZE ||
+     new Set(bossPicked).size !== DECK_SIZE){
+    bossScreen = "select";
+    return renderBoss();
+  }
+  const deck = bossPicked.map(n => {
+    const c = cards.find(x => x.name === n);
+    const entry = collection[n];
+    // Vérifie que la carte existe et possède encore des PV.
+    if(!c || !entry){
+      return null;
+    }
+    regenerateCardHp(entry);
+    if(entry.hp <= 0){
+      return null;
+    }
+    const max = Math.max(1, cardMaxHp(c, entry));
+    return {c, hp: Math.min(max, entry.hp), max};
+  });
+  // Annule le lancement si une carte n'est pas valide.
+  if(deck.some(d => !d)){
+    bossScreen = "select";
+    return renderBoss();
+  }
   bossFight = {
-    deck: bossPicked.map(n => {
-      const c = cards.find(x => x.name === n);
-      const max = Math.max(1, cardMaxHp(c, collection[c.name]));
-      return {c, hp:max, max};
-    }),
-    active:0, bossHp:b.hp, lastP:null, lastB:null, shown:null, win:null,
-    log:"À toi de jouer : choisis ta première action.", busy:false, over:null
+    deck,
+    active:0, bossHp:b.hp, lastP:null, lastB:null,
+    shown:null, win:null, busy:false, over:null,
+    log:"À toi de jouer : choisis ta première action."
   };
   bossScreen = "fight";
   renderBoss();
@@ -1202,10 +1297,24 @@ async function bossPlay(a){
     if(fx.real < 0) bossShake(fx.t === "boss" ? "bfBossPanel" : "bfActive");
   }
   await sleep(1000);
- 
+  
+  // Sauvegarde les PV de toutes les cartes du deck.
+  for(const d of f.deck){
+    const entry = collection[d.c.name];
+    if(entry){
+      // Ne réinitialise le délai de régénération que si les PV ont changé.
+      if(entry.hp !== d.hp){
+        entry.hp = d.hp;
+        entry.hpUpdatedAt = Date.now();
+      }
+    }
+  }
+  // Enregistre les changements dans le stockage et Firebase.
+  await saveProgress();
+  
   if(f.bossHp <= 0){
     f.over = "win";
-    onBossVictory(bossSel, b);
+    await onBossVictory(bossSel, b);
   }else if(f.deck[f.active].hp <= 0){
     const k = f.deck[f.active].c.name;
     const next = f.deck.findIndex(d => d.hp > 0);
