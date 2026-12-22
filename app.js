@@ -1,8 +1,8 @@
 // ================= PAGE D'ACCUEIL =================
 // À chaque mise à jour : change le numéro de version et décris les changements ci-dessous.
 // Une ligne = un changement. Tu peux utiliser un peu de HTML (<b>gras</b>). Liste vide [] = pas de bloc "Nouveautés".
-const APP_VERSION = "1.2";
-const UPDATE_NOTES = ["<b>Bêta Boss</b> : version bêta des combats de boss"];
+const APP_VERSION = "1.3";
+const UPDATE_NOTES = ["<b>Changement économie</b> : les daily sont moins conséquent mais la bêta boss rapporte de l'argent"];
 
 (function initSplash(){
   const splash = document.getElementById("splash");
@@ -28,7 +28,7 @@ const UPDATE_NOTES = ["<b>Bêta Boss</b> : version bêta des combats de boss"];
 const points = {commune:1, rare:5, epique:20, legendaire:50};
 // pièces gagnées par carte tirée (indépendant des points du classement)
 const coinRewards = {commune:1, rare:5, epique:20, legendaire:50};
-const DAILY_REWARD = 100;   // pièces offertes une fois par jour
+const DAILY_REWARD = 50;   // pièces offertes une fois par jour
 const MAX_DUPLICATE_COINS = 10;   // pièces données quand on tire une carte déjà au niveau max
 const labels = {commune:"Commune", rare:"Rare", epique:"Épique", legendaire:"Légendaire"};
 
@@ -986,8 +986,19 @@ const DECK_SIZE = 3;    // cartes dans le deck
 const FIGHT_RULES = {attackDamage:1, defenseHeal:2, sneakyDamage:3};   // attaque bat sournois / défense bat attaque / sournois bat défense
 function cardMaxHp(c, entry){ return CARD_HP; }   // ex : CARD_HP + entry.level - 1 pour que le niveau donne plus de vie
 function onBossVictory(index, boss){
-  // appelé une fois à chaque victoire. Exemple de récompense :
-  coins += 25; 
+  // appelé une fois à chaque victoire
+  if (index === 0)
+  {
+    coins += 10; 
+  }
+  else if (index === 1)
+  {
+    coins += 25; 
+  }
+  else if (index == 2)
+  {
+    coins += 50; 
+  }
   saveProgress(); 
   updateScoreDisplay();
 }
