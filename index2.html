@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+</head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pack de Potes</title>
+<link rel="stylesheet" href="styles.css">
+
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.7.1/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.7.1/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.7.1/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<div class="splash" id="splash" role="button" tabindex="0" aria-label="Toucher l'écran pour lancer le jeu">
+  <div class="splash-inner">
+    <div class="splash-title">Pack de Potes</div>
+    <div class="splash-by">by Vic</div>
+    <div class="splash-version" id="splashVersion"></div>
+    <div class="splash-notes" id="splashNotes"></div>
+    <div class="splash-tap">Touche l'écran pour jouer</div>
+  </div>
+</div>
+<header>
+  <h1>Pack</h1>
+  <div class="sub">Ouvre des packs, collectionne, grimpe au classement</div>
+</header>
+
+<div class="pseudo-bar">
+  <input id="userInput" placeholder="Identifiant" maxlength="16" style="width:150px">
+  <input id="passInput" type="password" placeholder="Mot de passe" style="width:150px">
+  <button id="signupBtn" class="open-btn" style="margin:0;padding:8px 14px;font-size:.85rem">Créer mon compte</button>
+  <button id="loginBtn" class="open-btn" style="margin:0;padding:8px 14px;font-size:.85rem;background:#31354d">Se connecter</button>
+  <button id="logoutBtn" class="open-btn" style="margin:0;padding:8px 14px;font-size:.85rem;background:#5c1a2a;display:none">Déconnexion</button>
+  <span class="score" id="myScore"></span>
+</div>
+<div class="account-hint" id="accountHint"></div>
+
+<main>
+  <div class="tabs">
+    <button class="tab-btn active" id="tabPacks">Packs</button>
+    <button class="tab-btn" id="tabCollection">Ma collection<span class="tab-badge" id="collBadge" hidden></span></button>
+    <button class="tab-btn" id="tabLottery">Lottery</button>
+    <button class="tab-btn" id="tabBoss">Boss</button>
+  </div>
+
+  <div id="view-packs">
+  <div class="daily-box">
+    <button class="open-btn" id="dailyBtn">🎁 Récompense du jour : +100 🪙</button>
+    <div class="cooldown" id="dailyInfo" style="text-align:center"></div>
+  </div>
+  <div class="pack-buttons">
+    <div>
+      <button class="open-btn" id="openCommunBtn">Pack Commun (1 carte)</button>
+      <div class="cooldown" id="cdCommun"></div>
+    </div>
+    <div>
+      <button class="open-btn" id="openRareteBtn">Pack Rare (3 cartes)</button>
+      <div class="cooldown" id="cdRarete"></div>
+    </div>
+    <div>
+      <button class="open-btn" id="openMegaBtn">Mega Pack (5 cartes)</button>
+      <div class="cooldown" id="cdMega"></div>
+    </div>
+  </div>
+  <div class="pack-count" id="packCount"></div>
+  <div class="reveal" id="reveal"></div>
+
+  <div class="section-title">🏆 Classement</div>
+  <div id="leaderboard"><div class="empty">Chargement…</div></div>
+  </div>
+
+  <div id="view-collection" style="display:none">
+    <div class="section-title">📚 Ta collection (<span id="collStats"></span>)</div>
+    <div class="sort-bar" role="group" aria-label="Trier la collection">
+      <span>Trier par :</span>
+      <button class="sort-btn active" data-sort="default">Défaut</button>
+      <button class="sort-btn" data-sort="rarity">Rareté</button>
+      <button class="sort-btn" data-sort="level">Niveau</button>
+    </div>
+    <div class="reveal" id="collectionGrid"></div>
+  </div>
+
+  <div id="view-lottery" style="display:none">
+    <div class="section-title">🎰 Casino</div>
+    <div class="lottery-box">
+      <div class="lottery-balance">Tes pièces : <b id="lotCoins">0</b> 🪙</div>
+
+      <div id="lotSetup">
+        <input id="lotBet" type="number" min="1" step="1" value="10" inputmode="numeric">
+        <div class="lot-quick" id="lotQuick"></div>
+        <button class="open-btn" id="lotPlay">Miser</button>
+      </div>
+
+      <div id="lotRound" style="display:none">
+        <div class="lot-pot">Cagnotte : <b id="lotPot">0</b> 🪙</div>
+        <div class="lot-actions">
+          <button class="open-btn" id="lotDouble">Quitte ou double</button>
+          <button class="open-btn" id="lotCash" style="background:#31354d;color:#fff">Encaisser</button>
+        </div>
+      </div>
+
+      <div class="lot-msg" id="lotMsg"></div>
+    </div>
+    <div class="section-title">💰 Classement des pièces</div>
+    <div id="coinBoard"><div class="empty">Chargement…</div></div>
+    <div class="section-title">🏆 Plus gros bénéfice net de la semaine</div>
+    <div id="weeklyBest"><div class="empty">Chargement…</div></div>
+  </div>
+  
+  <div id="view-boss" style="display:none">
+    <div class="section-title">👹 Boss</div>
+    <div id="bossArea"></div>
+  </div>
+</main>
+
+<footer>Made by Vic</footer>
+
+
+
+
+  
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.7.1/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.7.1/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.7.1/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
