@@ -1382,7 +1382,9 @@ const FIGHT_RULES = {attackDamage:1, defenseHeal:2, sneakyDamage:3};   // attaqu
 function cardMaxHp(c, entry){ return CARD_HP; }   // ex : CARD_HP + entry.level - 1 pour que le niveau donne plus de vie
 function onBossVictory(index, boss){
   // appelé une fois à chaque victoire. Exemple de récompense :
-  // coins += 100; saveProgress(); updateScoreDisplay();
+  coins += 25; 
+  saveProgress(); 
+  updateScoreDisplay();
 }
 const BOSS_RARITY_LABEL = {commune:"Communes", rare:"Rares", epique:"Épiques", legendaire:"Légendaires"};
 const BOSS_ACTIONS = {
