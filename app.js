@@ -1049,7 +1049,7 @@ function regenerateCardHp(entry, card){
 
 async function onBossVictory(index, boss){
   // Récompenses en pièces selon la difficulté du boss
-  const reward = [10, 25, 50][index];
+  const reward = [5, 25, 50][index];
   coins += reward;
   
   // Sauvegarde les pièces et la collection
@@ -1200,7 +1200,7 @@ function renderBossSelect(area){
     <div class="bf-panel bf-boss"><div class="bf-bubble">${escapeHtml(b.name)}</div>
     <div class="bf-bosshp"><div class="bf-hpbar"><span style="width:100%"></span></div>
     <div class="bf-hptxt">❤️ ${b.hp}/${b.hp}</div></div></div>
-    <div class="bf-reward">🏆 Récompense : +${[10, 25, 50][bossSel]} 🪙</div>
+    <div class="bf-reward">🏆 Récompense : +${[5, 25, 50][bossSel]} 🪙</div>
     <div class="bf-sub">Choisis ${DECK_SIZE} cartes pour ton deck</div>
     ${grid}
     <div class="bf-count">${bossPicked.length}/${DECK_SIZE} cartes choisies</div>
