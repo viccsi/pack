@@ -1254,6 +1254,8 @@ function bossEndBox(){
 
       <button class="open-btn" id="bfChange">Changer de deck</button>
       <button class="open-btn" id="bfLeave">Retour aux boss</button>
+      </div>
+  </div>`;
 }
  
 function bossFloat(id, text, kind){
