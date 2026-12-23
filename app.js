@@ -1210,7 +1210,11 @@ function renderBossSelect(area){
       }).join("") + `</div>`;
   area.innerHTML = `<button class="bf-back" id="bfBackRoad">← Retour aux boss</button>
     <div class="bf-panel bf-boss"><div class="bf-bubble">${escapeHtml(b.name)}</div>
-    <div class="bf-bosshp"><div class="bf-hpbar"><span style="width:100%"></span></div>
+    <div class="bf-bosshp">
+      <div class="bf-hpbar">
+        <span style="width:${((bossProgress[b.id] ?? b.hp) / b.hp) * 100}%"></span>
+      </div>
+    </div>
     <div class="bf-hptxt">❤️ ${bossProgress[b.id] ?? b.hp}/${b.hp}</div></div></div>
     <div class="bf-reward">🏆 Récompense : +${[5, 25, 50][bossSel]} 🪙</div>
     <div class="bf-sub">Choisis ${DECK_SIZE} cartes pour ton deck</div>
