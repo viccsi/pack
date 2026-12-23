@@ -761,7 +761,6 @@ async function openPack(key){
     await sleep(SUSPENSE_MS[c.rarity]);
 
     // Phase 2 : révélation de cette carte, seule au premier plan
-    gainedCoins += coinRewards[c.rarity];
     div.classList.remove("mystery","spawn");
     div.classList.add("flip-in");
     const entryNow = collection[c.name];
@@ -790,6 +789,11 @@ async function openPack(key){
       gainedCoins += MAX_DUPLICATE_COINS*coinRewards[c.rarity] - coinRewards[c.rarity];
     }else{
       const prevCount = collection[c.name] ? collection[c.name].count : 0;
+      const isNew = !collection[c.name];
+      if(isNew){
+        // Argent gagné uniquement pour une nouvelle carte.
+        gainedCoins += coinRewards[c.rarity];
+      }
       collection[c.name] = collection[c.name] || {count:0, level:1};
       collection[c.name].count += 1;
       // barre de progression sous la carte, animée de l'ancien total vers le nouveau
