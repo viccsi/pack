@@ -1252,17 +1252,8 @@ function bossEndBox(){
         🪙 +${f.reward} pièces remportées !
       </div>` : ""}
 
-      ${won ? `<button class="open-btn" id="bfCOntinue">Continuer</button>` : ""}
-      <button class="open-btn" id="bfChange"
-        style="background:#31354d;color:var(--text);box-shadow:none;margin-top:10px">
-        Changer de deck
-      </button>
-      <button class="open-btn" id="bfLeave"
-        style="background:#31354d;color:var(--text);box-shadow:none;margin-top:10px">
-        Retour aux boss
-      </button>
-    </div>
-  </div>`;
+      <button class="open-btn" id="bfChange">Changer de deck</button>
+      <button class="open-btn" id="bfLeave">Retour aux boss</button>
 }
  
 function bossFloat(id, text, kind){
@@ -1379,7 +1370,6 @@ document.getElementById("bossArea").addEventListener("click", e => {
   if(t.closest("#bfBackRoad")){ bossScreen = "road"; return renderBoss(); }
   const act = t.closest(".bf-act");
   if(act) return bossPlay(act.dataset.a);
-  if(t.closest("#bfContinue")) return bossStartFight();
   if(t.closest("#bfChange")){ bossPicked = []; bossFight = null; bossScreen = "select"; return renderBoss(); }
   if(t.closest("#bfLeave")){ bossFight = null; bossScreen = "road"; return renderBoss(); }
 });
