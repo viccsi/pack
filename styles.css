@@ -197,7 +197,7 @@ footer{text-align:center;color:var(--sub);font-size:.75rem;padding:20px}
 .bf-boss{display:flex;align-items:center;gap:14px}
 .bf-bubble{flex:none;width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#ff5ea3,#ff9a3a);color:#111;display:grid;place-items:center;text-align:center;padding:0 8px;font-weight:800;font-size:.8rem;line-height:1.15;box-shadow:0 6px 20px rgba(255,90,150,.35)}
 .bf-bosshp{flex:1;position:relative}
-.bf-hpbar{height:16px;border-radius:99px;background:rgba(0,0,0,.4);overflow:hidden}
+.bf-hpbar{height:14px;border-radius:99px;background:rgba(0,0,0,.4);overflow:hidden}
 .bf-hpbar span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff3b5c,#ff8a5c);transition:width .5s ease}
 .bf-hptxt{font-weight:700;margin-top:6px;font-size:.95rem}
 .bf-versus{display:flex;align-items:center;justify-content:center;gap:18px;margin:20px 0 8px}
