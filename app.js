@@ -1403,8 +1403,6 @@ async function bossPlay(a){
       }
     }
   }
-  // Enregistre les changements dans le stockage et Firebase.
-  await saveProgress();
   // Conserve les PV du boss après chaque tour.
   bossProgress[b.id] = f.bossHp;
   await saveProgress();
