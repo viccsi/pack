@@ -1169,7 +1169,7 @@ function renderBossSelect(area){
   const b = BOSSES[bossSel];
   const mine = cards.filter(c =>
     collection[c.name] &&
-    collection[c.name].level === b.requiredLevel
+    collection[c.name].level >= b.requiredLevel
   );
   // Met à jour la régénération avant d'afficher les cartes.
   mine.forEach(c => regenerateCardHp(collection[c.name], c));
@@ -1222,7 +1222,7 @@ function bossStartFight(){
     const c = cards.find(x => x.name === n);
     const entry = collection[n];
     // Vérifie que la carte existe et possède encore des PV.
-    if(!c || !entry || entry.level !== b.requiredLevel){
+    if(!c || !entry || entry.level < b.requiredLevel){
       return null;
     }
     regenerateCardHp(entry, c);
