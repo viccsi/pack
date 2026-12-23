@@ -1049,9 +1049,6 @@ async function onBossVictory(index, boss){
 
   alert(`🏆 ${boss.name} vaincu !\nTu remportes ${reward} pièces !`);
 }
-
-   alert(`🏆 ${boss.name} vaincu !\nTu remportes ${reward} pièces !`);
-}
 const BOSS_RARITY_LABEL = {commune:"Communes", rare:"Rares", epique:"Épiques", legendaire:"Légendaires"};
 const BOSS_ACTIONS = {
   attack:  {label:"Attaque",  icon:"⚔️", sub:`−${FIGHT_RULES.attackDamage} ❤️ au sournois`},
