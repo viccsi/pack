@@ -1155,7 +1155,7 @@ function renderBossRoad(area) {
 
 // Determine le texte du temps restant avant prochain PV
 function hpRechargeText(entry){
-  if(entry.hp >= CARD_HP) return "PV au max";
+  if(entry.hp >= cardMaxHp(null, entry)) return "full life";
   const elapsed = Date.now() - entry.hpUpdatedAt;
   const remaining = Math.max(0, 3600000 - (elapsed % 3600000));
   const minutes = Math.floor(remaining / 60000);
