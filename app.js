@@ -1047,7 +1047,8 @@ async function onBossVictory(index, boss){
   // Actualise l'affichage du score
   updateScoreDisplay();
 
-  alert(`🏆 ${boss.name} vaincu !\nTu remportes ${reward} pièces !`);
+  bossFight.reward = reward;
+  bossFight.victoryName = boss.name;
 }
 const BOSS_RARITY_LABEL = {commune:"Communes", rare:"Rares", epique:"Épiques", legendaire:"Légendaires"};
 const BOSS_ACTIONS = {
@@ -1239,11 +1240,29 @@ function renderBossFight(area){
 function bossEndBox(){
   const f = bossFight, won = f.over === "win", b = BOSSES[bossSel];
   const left = f.deck.filter(d => d.hp > 0).length;
-  return `<div class="bf-end"><div class="bf-endbox"><h2>${won ? "🏆 Victoire !" : "💀 Défaite"}</h2>
-    <p>${won ? `${escapeHtml(b.name)} est vaincu. Il te reste ${left} carte(s) en vie.` : `Tes ${DECK_SIZE} cartes sont tombées face à ${escapeHtml(b.name)}.`}</p>
-    <button class="open-btn" id="bfAgain">${won ? "Rejouer" : "Réessayer avec ce deck"}</button>
-    ${won ? "" : `<button class="open-btn" id="bfChange" style="background:#31354d;color:var(--text);box-shadow:none;margin-top:10px">Changer de deck</button>`}
-    <button class="open-btn" id="bfLeave" style="background:#31354d;color:var(--text);box-shadow:none;margin-top:10px">Retour aux boss</button></div></div>`;
+  return `<div class="bf-end">
+    <div class="bf-endbox">
+      <h2>${won ? "🏆 Victoire !" : "💀 Défaite"}</h2>
+      <p>${won
+        ? `${escapeHtml(b.name)} est vaincu ! Il te reste ${left} carte(s) en vie.`
+        : `Tes ${DECK_SIZE} cartes sont tombées face à ${escapeHtml(b.name)}.`
+      }</p>
+
+      ${won ? `<div class="bf-reward-win">
+        🪙 +${f.reward} pièces remportées !
+      </div>` : ""}
+
+      ${won ? `<button class="open-btn" id="bfCOntinue">Continuer</button>` : ""}
+      <button class="open-btn" id="bfChange"
+        style="background:#31354d;color:var(--text);box-shadow:none;margin-top:10px">
+        Changer de deck
+      </button>
+      <button class="open-btn" id="bfLeave"
+        style="background:#31354d;color:var(--text);box-shadow:none;margin-top:10px">
+        Retour aux boss
+      </button>
+    </div>
+  </div>`;
 }
  
 function bossFloat(id, text, kind){
@@ -1360,7 +1379,7 @@ document.getElementById("bossArea").addEventListener("click", e => {
   if(t.closest("#bfBackRoad")){ bossScreen = "road"; return renderBoss(); }
   const act = t.closest(".bf-act");
   if(act) return bossPlay(act.dataset.a);
-  if(t.closest("#bfAgain")) return bossStartFight();
+  if(t.closest("#bfContinue")) return bossStartFight();
   if(t.closest("#bfChange")){ bossPicked = []; bossFight = null; bossScreen = "select"; return renderBoss(); }
   if(t.closest("#bfLeave")){ bossFight = null; bossScreen = "road"; return renderBoss(); }
 });
