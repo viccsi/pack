@@ -116,6 +116,7 @@ let myScore = 0;
 let coins = 0;
 let packsOpened = 0;
 let collection = {};
+let bossProgress = {}; // PV persistants des boss, par identifiant
 let lastDaily = "";   // date (AAAA-MM-JJ) de la dernière récompense du jour récupérée
 let lastBadge = -1;   // dernier nombre affiché sur la pastille (pour déclencher l'animation quand il change)
 // dernière ouverture de chaque pack (timestamp ms), synchronisée entre appareils via Firestore
@@ -149,6 +150,7 @@ async function saveProgress(){
     collection: migrateCollection(collection),
     lastDaily: String(lastDaily || ""),
     packTimes: {...packTimes},
+    bossProgress: {...bossProgress},
     weeklyBest: weeklyBest && weeklyBest.week === currentWeekKey() ? weeklyBest : null
   };
 
@@ -174,6 +176,7 @@ function resetLocalState(){
   lastDaily = "";
   packTimes = {commun:0, rarete:0, mega:0};
   weeklyBest = null;
+  bossProgress = {};
   lotteryPot = 0;
   lotteryBet = 0;
   updateScoreDisplay(); updatePackCount();
@@ -595,6 +598,7 @@ auth.onAuthStateChanged(async (user)=>{
       collection = migrateCollection(cached.collection);
       lastDaily = cached.lastDaily || "";
       weeklyBest = cached.weeklyBest || null;
+      bossProgress = cached.bossProgress || {};
       mergePackTimes(cached.packTimes);
       myScore = computeScore();
     }
@@ -616,6 +620,7 @@ auth.onAuthStateChanged(async (user)=>{
         collection = migrateCollection(d.collection);
         lastDaily = d.lastDaily || "";
         weeklyBest = d.weeklyBest || null;
+        bossProgress = d.bossProgress || {};
         mergePackTimes(d.packTimes);
         document.getElementById("userInput").value = pseudo;
         myScore = computeScore();
@@ -1055,7 +1060,7 @@ async function onBossVictory(index, boss){
   // Récompenses en pièces selon la difficulté du boss
   const reward = [5, 25, 50][index];
   coins += reward;
-  
+  bossProgress[boss.id] = boss.hp;
   // Sauvegarde les pièces et la collection
   await saveProgress();
   // Actualise l'affichage du score
@@ -1243,7 +1248,9 @@ function bossStartFight(){
   }
   bossFight = {
     deck,
-    active:0, bossHp:b.hp, lastP:null, lastB:null, streakP:0, streakB:0,
+    active:0, 
+    bossHp: bossProgress[b.id] ?? b.hp,
+    lastP:null, lastB:null, streakP:0, streakB:0,
     shown:null, win:null, busy:false, over:null,
     log:"À toi de jouer : choisis ta première action."
   };
@@ -1397,6 +1404,9 @@ async function bossPlay(a){
     }
   }
   // Enregistre les changements dans le stockage et Firebase.
+  await saveProgress();
+  // Conserve les PV du boss après chaque tour.
+  bossProgress[b.id] = f.bossHp;
   await saveProgress();
   
   if(f.bossHp <= 0){
