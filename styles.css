@@ -233,7 +233,8 @@ footer{text-align:center;color:var(--sub);font-size:.75rem;padding:20px}
 .bf-endbox h2{margin:0 0 6px;font-size:1.8rem}
 .bf-endbox p{color:var(--sub);margin:0 0 4px}
 @media (prefers-reduced-motion: reduce){.boss-node,.bf-float,.bf-shake{animation:none!important;transition:none!important}}
-
+.bf-reward-win{font-size:1.3rem;font-weight:900;color:#ffd166;margin:18px 0;animation:rewardPop .5s ease-out;}
+@keyframes rewardPop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
   
 /* progression des copies vers le prochain niveau */
 .prog{margin-top:6px}
