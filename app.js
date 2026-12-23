@@ -540,42 +540,41 @@ document.getElementById("logoutBtn").addEventListener("click", ()=>{
 function migrateCollection(coll){
   const out = (coll && typeof coll === "object") ? {...coll} : {};
   const now = Date.now();
+
   for(const k in out){
-    // Ancien format : la valeur était directement le nombre de copies.
+    const card = cards.find(c => c.name === k);
+    const old = typeof out[k] === "object" && out[k] ? out[k] : {};
+    const rarity = old.rarity || card?.rarity || "";
+    const maxHp = cardMaxHp({rarity}, null);
+
     if(typeof out[k] === "number"){
       out[k] = {
         count: out[k],
         level: 1,
-        hp: CARD_HP,          // Les anciennes cartes commencent à 5 PV.
-        hpUpdatedAt: now     // Début du suivi de leur régénération.
+        rarity,
+        hp: maxHp,
+        hpUpdatedAt: now
       };
     }
     else if(!out[k] || typeof out[k] !== "object"){
       delete out[k];
     }
     else{
-      const old = out[k];
       out[k] = {
-        // Le nombre de copies ne peut pas être négatif.
-        count: Number.isFinite(Number(old.count))
-          ? Math.max(0, Number(old.count))
-          : 0,
-        
-        // Le niveau d'une carte commence toujours à 1.
-        level: Number.isFinite(Number(old.level))
-          ? Math.max(1, Number(old.level))
-          : 1,
-        hp: Number.isFinite(Number(old.hp))
-          ? Math.max(0, Math.min(CARD_HP, Number(old.hp)))
-          : CARD_HP,
-        hpUpdatedAt: Number.isFinite(Number(old.hpUpdatedAt))
-          ? Number(old.hpUpdatedAt)
-          : now
+        count: Math.max(0, Number(old.count) || 0),
+        level: Math.max(1, Number(old.level) || 1),
+        rarity,
+        hp: Math.max(0, Math.min(maxHp,
+          Number.isFinite(Number(old.hp)) ? Number(old.hp) : maxHp
+        )),
+        hpUpdatedAt: Number(old.hpUpdatedAt) || now
       };
     }
   }
+
   return out;
 }
+
 
 auth.onAuthStateChanged(async (user)=>{
   startLeaderboard();
@@ -1009,34 +1008,45 @@ const BOSSES = [
 const CARD_HP = 5;      // cœurs d'une carte
 const DECK_SIZE = 3;    // cartes dans le deck
 const FIGHT_RULES = {attackDamage:1, defenseHeal:2, sneakyDamage:3};   // attaque bat sournois / défense bat attaque / sournois bat défense
-function cardMaxHp(c, entry){ return CARD_HP; }   // ex : CARD_HP + entry.level - 1 pour que le niveau donne plus de vie
+function cardMaxHp(c, entry){
+  // Récupère la rareté de la carte
+  const rarity = (c?.rarity || entry?.rarity || "").toLowerCase();
+  if(rarity === "commune") return 3;
+  if(rarity === "rare") return 4;
+  if(rarity === "epique") return 5;
+  if(rarity === "legendaire") return 5;
+  return CARD_HP;
+}   // ex : CARD_HP + entry.level - 1 pour que le niveau donne plus de vie
 
-// Rend à une carte 1 PV par heure, sans dépasser son maximum.
-function regenerateCardHp(entry){
+
+function regenerateCardHp(entry, card){
   if(!entry) return;
   const now = Date.now();
-  const max = cardMaxHp(null, entry);
-  // Sécurise les données enregistrées
+  const max = cardMaxHp(card, entry);
+
+  // Sécurise les PV enregistrés
   entry.hp = Math.max(0, Math.min(max, Number(entry.hp) || 0));
   entry.hpUpdatedAt = Number(entry.hpUpdatedAt) || now;
-  // Une carte pleine ne stocke pas de temps d'avance.
+
+  // Une carte pleine ne stocke pas de temps d'avance
   if(entry.hp >= max){
     entry.hp = max;
     entry.hpUpdatedAt = now;
     return;
   }
-  // Calcule le nombre d'heures complètes écoulées.
+  // Récupère 1 PV par heure complète
   const elapsed = Math.max(0, now - entry.hpUpdatedAt);
   const recovered = Math.floor(elapsed / 3600000);
   if(recovered > 0){
     entry.hp = Math.min(max, entry.hp + recovered);
     entry.hpUpdatedAt += recovered * 3600000;
-    // Si la carte est pleine, on réinitialise le compteur.
+
     if(entry.hp >= max){
       entry.hpUpdatedAt = now;
     }
   }
 }
+
 async function onBossVictory(index, boss){
   // Récompenses en pièces selon la difficulté du boss
   const reward = [10, 25, 50][index];
@@ -1159,7 +1169,7 @@ function renderBossSelect(area){
   const b = BOSSES[bossSel];
   const mine = cards.filter(c => collection[c.name]);
   // Met à jour la régénération avant d'afficher les cartes.
-  mine.forEach(c => regenerateCardHp(collection[c.name]));
+  mine.forEach(c => regenerateCardHp(collection[c.name], c));
   // Retire automatiquement les cartes qui ne sont plus disponibles.
   bossPicked = bossPicked.filter(n =>
     mine.some(c => c.name === n && collection[c.name].hp > 0)
@@ -1212,7 +1222,7 @@ function bossStartFight(){
     if(!c || !entry){
       return null;
     }
-    regenerateCardHp(entry);
+    regenerateCardHp(entry, c);
     if(entry.hp <= 0){
       return null;
     }
