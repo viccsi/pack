@@ -1259,7 +1259,8 @@ function renderBossFight(area){
   const cb = f.shown && f.shown.b ? BOSS_ACTIONS[f.shown.b].icon : "❔";
   const wc = f.win === "me" ? ["win","lose"] : f.win === "boss" ? ["lose","win"] : ["",""];
   const acts = Object.entries(BOSS_ACTIONS).map(([k,a]) => {
-    const banned = f.lastP === k;
+    // Bloque uniquement la 3e utilisation consécutive.
+    const banned = k === f.lastP && f.streakP >= 2;
     return `<button class="bf-act" data-a="${k}" ${f.busy || f.over || banned ? "disabled" : ""}><span class="bf-ico">${a.icon}</span>${a.label}<small>${banned ? "pas 2 fois de suite" : a.sub}</small></button>`;
   }).join("");
   area.innerHTML = `
