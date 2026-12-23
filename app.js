@@ -1042,7 +1042,6 @@ async function onBossVictory(index, boss){
   const reward = [10, 25, 50][index];
   coins += reward;
   
-  await saveProgress();
   // Sauvegarde les pièces et la collection
   await saveProgress();
   // Actualise l'affichage du score
