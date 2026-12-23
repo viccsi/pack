@@ -138,7 +138,10 @@ footer{text-align:center;color:var(--sub);font-size:.75rem;padding:20px}
 .lot-msg.bad{color:#ff6b6b}
 
 /* ===== onglet Boss ===== */
-.boss-road{display:flex;flex-direction:column;align-items:center;margin:30px auto 0;max-width:320px}
+.boss-road{display:flex;flex-direction:column;align-items:center;margin:30px auto 0;max-width:320px;flex: 1; min-width: 0;}
+.boss-layout {display: flex;align-items: center;gap: 25px;}
+.boss-info { flex: 0 0 260px; margin-top: 0; }
+@media (max-width: 600px) {.boss-layout { flex-direction: column; }.boss-info { width: 100%; flex-basis: auto; }}
 .boss-node{position:relative;width:100px;height:100px;border-radius:50%;border:0;cursor:pointer;padding:0 10px;background:linear-gradient(135deg,#ff5ea3,#ff9a3a);color:#111;display:grid;place-items:center;text-align:center;transition:transform .2s ease;box-shadow:0 6px 20px rgba(255,90,150,.35)}
 .boss-node .bn-name{font-size:.82rem;font-weight:800;line-height:1.15;word-break:break-word}
 .boss-node:hover{transform:scale(1.06)}
