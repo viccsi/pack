@@ -1091,30 +1091,57 @@ function renderBoss()
   if(bossScreen === "fight") return renderBossFight(area);
   renderBossRoad(area);
 }
- 
-function renderBossRoad(area)
-{
-  let html = `<div class="boss-road">`;
-  BOSSES.forEach((b,i) => {
+
+//affiche ecran de route des boss
+
+function renderBossRoad(area) {
+  // Conteneur général : chemin à gauche, informations à droite
+  let html = `<div class="boss-layout"><div class="boss-road">`;
+  BOSSES.forEach((b, i) => {
     const open = bossReady(b);
-    if(i > 0) html += `<div class="boss-link${open ? "" : " locked"}"></div>`;
-    html += `<button class="boss-node${open ? "" : " locked"}" data-i="${i}" aria-pressed="${i === bossSel}" aria-label="${open ? escapeHtml(b.name) + " (prêt à combattre)" : "Boss verrouillé"}"><span class="bn-name">${open ? escapeHtml(b.name) : "???"}</span>${open ? '<span class="bn-badge" aria-hidden="true">⚔️</span>' : ""}</button>`;
+    if (i > 0) {
+      html += `<div class="boss-link${open ? "" : " locked"}"></div>`;
+    }
+    html += `<button class="boss-node${open ? "" : " locked"}"
+      data-i="${i}"
+      aria-pressed="${i === bossSel}"
+      aria-label="${open ? escapeHtml(b.name) + " (prêt à combattre)" : "Boss verrouillé"}">
+      <span class="bn-name">${open ? escapeHtml(b.name) : "???"}</span>
+      ${open ? '<span class="bn-badge" aria-hidden="true">⚔️</span>' : ""}
+    </button>`;
   });
-  html += `<div class="boss-dashes" aria-hidden="true"></div><div class="boss-soon">PROCHAINEMENT</div></div>`;
-  if(bossSel < 0){
-    html += `<div class="boss-info"><span class="boss-hint">Touche un boss pour voir les cartes requises.</span></div>`;
-  }else{
+  // PROCHAINEMENT reste dans le chemin
+  html += `<div class="boss-dashes" aria-hidden="true"></div>
+    <div class="boss-soon">PROCHAINEMENT</div></div>`;
+  // Informations du boss à droite
+  if (bossSel < 0) {
+    html += `<div class="boss-info">
+      <span class="boss-hint">Touche un boss pour voir les cartes requises.</span>
+    </div>`;
+  } else {
     const b = BOSSES[bossSel], ok = bossReady(b);
     const rows = bossNeeds(b).map(r => {
-      const have = bossCount(r.rarity, r.level), met = have >= r.n;
-      return `<div class="boss-req${met ? " met" : ""}"><span class="boss-dot" style="background:var(--${r.rarity})"></span><span class="boss-rl">${bossReqLabel(r)}</span><span class="boss-rc">${met ? "✓ " : ""}${Math.min(have, r.n)}/${r.n}</span></div>`;
+      const have = bossCount(r.rarity, r.level);
+      const met = have >= r.n;
+      return `<div class="boss-req${met ? " met" : ""}">
+        <span class="boss-dot" style="background:var(--${r.rarity})"></span>
+        <span class="boss-rl">${bossReqLabel(r)}</span>
+        <span class="boss-rc">${met ? "✓ " : ""}${Math.min(have, r.n)}/${r.n}</span>
+      </div>`;
     }).join("");
-    html += `<div class="boss-info"><span class="boss-name${ok ? "" : " locked"}">${ok ? escapeHtml(b.name) : "???"}</span><div class="boss-need">Cartes requises</div><div class="boss-reqs">${rows}</div>
+    html += `<div class="boss-info">
+      <span class="boss-name${ok ? "" : " locked"}">${ok ? escapeHtml(b.name) : "???"}</span>
+      <div class="boss-need">Cartes requises</div>
+      <div class="boss-reqs">${rows}</div>
       <button class="open-btn boss-fight" id="bossFightBtn" ${ok ? "" : "disabled"}>⚔️ Fight</button>
-      <div class="boss-fhint">${ok ? "Tout est prêt, choisis ton deck !" : "Il te manque encore des cartes."}</div></div>`;
+      <div class="boss-fhint">${ok ? "Tout est prêt, choisis ton deck !" : "Il te manque encore des cartes."}</div>
+    </div>`;
   }
+  // Ferme le conteneur général
+  html += `</div>`;
   area.innerHTML = html;
 }
+
 
 // Determine le texte du temps restant avant prochain PV
 function hpRechargeText(entry){
