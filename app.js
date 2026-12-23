@@ -1239,7 +1239,7 @@ function bossStartFight(){
   }
   bossFight = {
     deck,
-    active:0, bossHp:b.hp, lastP:null, lastB:null,
+    active:0, bossHp:b.hp, lastP:null, lastB:null, streakP:0, streakB:0,
     shown:null, win:null, busy:false, over:null,
     log:"À toi de jouer : choisis ta première action."
   };
@@ -1314,15 +1314,35 @@ function bossShake(id){
  
 async function bossPlay(a){
   const f = bossFight, b = BOSSES[bossSel];
-  if(!f || f.busy || f.over || a === f.lastP) return;
+  if(!f || f.busy || f.over) return;
+  // Interdit une 3e action identique consécutive
+  if(a === f.lastP && f.streakP >= 2) return;
   f.busy = true;
-  const opts = Object.keys(BOSS_ACTIONS).filter(k => k !== f.lastB);
+  
+  // Le boss ne peut pas répéter une action plus de 2 fois
+  const opts = Object.keys(BOSS_ACTIONS).filter(k =>
+    !(k === f.lastB && f.streakB >= 2)
+  );
   const bAct = opts[Math.floor(Math.random() * opts.length)];
   f.shown = {p:a, b:null}; f.win = null; f.log = "Le boss réfléchit…";
   renderBoss();
   await sleep(700);
  
-  f.shown.b = bAct; f.lastP = a; f.lastB = bAct;
+  f.shown.b = bAct;
+  // Compte les actions identiques du joueur à la suite
+  if(a === f.lastP){
+    f.streakP = f.streakP + 1;
+  }else{
+    f.streakP = 1;
+  }
+  // Compte les actions identiques du boss à la suite
+  if(bAct === f.lastB){
+    f.streakB = f.streakB + 1;
+  }else{
+    f.streakB = 1;
+  }
+  f.lastP = a;
+  f.lastB = bAct;
   const R = FIGHT_RULES;
   let text = "Même choix : il ne se passe rien.", fx = null;
   if(a !== bAct){
