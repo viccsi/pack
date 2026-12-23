@@ -178,7 +178,7 @@ footer{text-align:center;color:var(--sub);font-size:.75rem;padding:20px}
 .bfcard.r-legendaire{background-color:var(--legendaire);background-image:linear-gradient(160deg,#a86a10,var(--legendaire))}
 .bfcard .bf-rar{position:absolute;top:7px;left:9px;font-size:.6rem;text-transform:uppercase;letter-spacing:.5px;opacity:.9}
 .bfcard .bf-nm{font-weight:700;font-size:.9rem;line-height:1.1}
-.bfcard .bf-hh{font-size:.8rem;margin-top:4px;letter-spacing:1px}
+.bfcard .bf-hh{font-size:.75rem;margin-top:4px;letter-spacing:1px;white-space:nowrap}
 .bf-pick{width:108px;height:150px;cursor:pointer;transition:transform .15s}
 .bf-pick:hover{transform:translateY(-3px)}
 .bf-pick.sel{outline:3px solid var(--legendaire);outline-offset:2px;box-shadow:0 0 18px rgba(255,178,58,.6)}
@@ -214,7 +214,7 @@ footer{text-align:center;color:var(--sub);font-size:.75rem;padding:20px}
 .bf-deck .bfcard.dead{filter:grayscale(1) brightness(.5);opacity:.55}
 .bf-deck .bfcard.dead::after{content:"💀";position:absolute;inset:0;display:grid;place-items:center;font-size:2rem}
 .bf-deck .bfcard.wait .bf-nm{font-size:.72rem}
-.bf-deck .bfcard.wait .bf-hh{font-size:.60rem;white-space:nowrap;}
+.bf-deck .bfcard.wait .bf-hh{font-size:.62rem}
 .bf-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
 .bf-act{border:0;border-radius:14px;padding:10px 4px;background:linear-gradient(135deg,#ff5ea3,#ff9a3a);color:#111;font-weight:800;font-size:.95rem;cursor:pointer;box-shadow:0 6px 16px rgba(255,90,150,.3)}
 .bf-act:active{transform:scale(.96)}
