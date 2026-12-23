@@ -1002,9 +1002,9 @@ window.addEventListener("beforeunload", e=>{
 // name : nom du boss (affiché dans la bulle une fois débloqué) · hp : cœurs du boss
 // need : nombre de cartes DIFFÉRENTES découvertes à avoir, par rareté (commune / rare / epique / legendaire)
 const BOSSES = [
-  {id:"boss 1", name:"Boss 1", hp:20, need:[{rarity:"commune", n:8}, {rarity:"rare", n:4}, {rarity:"epique", n:1}]},
+  {id:"boss 1", name:"Boss 1", hp:15, need:[{rarity:"commune", n:8}, {rarity:"rare", n:4}, {rarity:"epique", n:1}]},
   {id:"boss 2", name:"Boss 2", hp:30, need:[{rarity:"commune", n:6, level:2}, {rarity:"rare", n:6}, {rarity:"epique", n:4}]},
-  {id:"boss 3", name:"Boss 3", hp:40, need:[{rarity:"commune", n:6, level:3}, {rarity:"rare", n:4, level:2}, {rarity:"epique", n:5}, {rarity:"legendaire", n:1}]},
+  {id:"boss 3", name:"Boss 3", hp:40, need:[{rarity:"commune", n:6, level:3}, {rarity:"rare", n:6, level:2}, {rarity:"epique", n:5}, {rarity:"legendaire", n:1}]},
 ];
 const CARD_HP = 5;      // cœurs d'une carte
 const DECK_SIZE = 3;    // cartes dans le deck
