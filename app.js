@@ -1119,14 +1119,15 @@ function renderBossRoad(area)
   area.innerHTML = html;
 }
 
-// Calcule le temps restant avant le prochain PV.
+// Determine le texte du temps restant avant prochain PV
 function hpRechargeText(entry){
-  if(entry.hp >= CARD_HP) return "PV au maximum";
+  if(entry.hp >= CARD_HP) return "PV au max";
   const elapsed = Date.now() - entry.hpUpdatedAt;
   const remaining = Math.max(0, 3600000 - (elapsed % 3600000));
   const minutes = Math.floor(remaining / 60000);
   const seconds = Math.floor((remaining % 60000) / 1000);
-  return `Prochain PV dans ${minutes} min ${seconds} s`;
+  return `+1 dans ${minutes}min`;
+  //return `+1 dans ${minutes}min ${seconds}s`;
 }
 
 // affiche ecran de selection de cartes pour le combat
@@ -1207,7 +1208,8 @@ function bossStartFight(){
   bossScreen = "fight";
   renderBoss();
 }
- 
+
+// affiche ecran de combat
 function renderBossFight(area){
   const f = bossFight, b = BOSSES[bossSel];
   const pct = Math.max(0, f.bossHp) / b.hp * 100;
