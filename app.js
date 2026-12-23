@@ -1001,9 +1001,9 @@ window.addEventListener("beforeunload", e=>{
 // name : nom du boss (affiché dans la bulle une fois débloqué) · hp : cœurs du boss
 // need : nombre de cartes DIFFÉRENTES découvertes à avoir, par rareté (commune / rare / epique / legendaire)
 const BOSSES = [
-  {id:"boss 1", name:"Boss 1", hp:15, need:[{rarity:"commune", n:8}, {rarity:"rare", n:4}, {rarity:"epique", n:1}]},
-  {id:"boss 2", name:"Boss 2", hp:30, need:[{rarity:"commune", n:6, level:2}, {rarity:"rare", n:6}, {rarity:"epique", n:4}]},
-  {id:"boss 3", name:"Boss 3", hp:40, need:[{rarity:"commune", n:6, level:3}, {rarity:"rare", n:6, level:2}, {rarity:"epique", n:5}, {rarity:"legendaire", n:1}]},
+  {id:"boss 1", name:"Boss 1", hp:15, requiredLevel: 1, need:[{rarity:"commune", n:8}, {rarity:"rare", n:4}, {rarity:"epique", n:1}]},
+  {id:"boss 2", name:"Boss 2", hp:30, requiredLevel: 2, need:[{rarity:"commune", n:6, level:2}, {rarity:"rare", n:6}, {rarity:"epique", n:4}]},
+  {id:"boss 3", name:"Boss 3", hp:40, requiredLevel: 3, need:[{rarity:"commune", n:6, level:3}, {rarity:"rare", n:6, level:2}, {rarity:"epique", n:5}, {rarity:"legendaire", n:1}]},
 ];
 const CARD_HP = 5;      // cœurs d'une carte
 const DECK_SIZE = 3;    // cartes dans le deck
@@ -1167,7 +1167,10 @@ function hpRechargeText(entry){
 // affiche ecran de selection de cartes pour le combat
 function renderBossSelect(area){
   const b = BOSSES[bossSel];
-  const mine = cards.filter(c => collection[c.name]);
+  const mine = cards.filter(c =>
+    collection[c.name] &&
+    collection[c.name].level === b.requiredLevel
+  );
   // Met à jour la régénération avant d'afficher les cartes.
   mine.forEach(c => regenerateCardHp(collection[c.name], c));
   // Retire automatiquement les cartes qui ne sont plus disponibles.
@@ -1219,7 +1222,7 @@ function bossStartFight(){
     const c = cards.find(x => x.name === n);
     const entry = collection[n];
     // Vérifie que la carte existe et possède encore des PV.
-    if(!c || !entry){
+    if(!c || !entry || entry.level !== b.requiredLevel){
       return null;
     }
     regenerateCardHp(entry, c);
