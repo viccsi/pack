@@ -124,7 +124,17 @@ let packTimes = {commun:0, rarete:0, mega:0};
 let unsubscribeSelf = null;   // écouteur temps réel sur le document du joueur
 // seuil de copies + coût en pièces pour passer du niveau courant au suivant
 const LEVEL_THRESHOLDS = {1:4, 2:8, 3:16, 4:32}; // niveau 5 = max, pas de seuil
-const LEVEL_COSTS = {1:25, 2:50, 3:100, 4:300};
+const LEVEL_COSTS_COMMUN = {1:15, 2:30, 3:75, 4:250};
+const LEVEL_COSTS_RARE = {1:25, 2:50, 3:100, 4:500};
+const LEVEL_COSTS_EPIQUE = {1:50, 2:100, 3:250, 4:750};
+const LEVEL_COSTS_LEG = {1:125, 2:250, 3:500, 4:1000};
+
+const LEVEL_COSTS = {
+  commune: LEVEL_COSTS_COMMUN,
+  rare: LEVEL_COSTS_RARE,
+  epique: LEVEL_COSTS_EPIQUE,
+  legendaire: LEVEL_COSTS_LEG
+};
 
 function localKey(){ return uid ? "pdp_account_"+uid : ""; }
 function loadLocalCache(){
@@ -436,8 +446,9 @@ function renderCollection(){
       div.innerHTML = `<span class="rar">${labels[c.rarity]}</span><div class="name">?</div>`;
     }else{
       const level = entry.level;
+      const rarity = entry.rarity;
       const threshold = LEVEL_THRESHOLDS[level];
-      const cost = LEVEL_COSTS[level];
+      const cost = LEVEL_COSTS[rarity]?.[level];
       const canLevelUp = threshold && entry.count >= threshold;
       const isMax = !threshold;
       const progress = threshold ? `${entry.count}/${threshold}` : "MAX";
@@ -462,7 +473,7 @@ function renderCollection(){
       const name = btn.dataset.name;
       const entry = collection[name];
       const threshold = LEVEL_THRESHOLDS[entry.level];
-      const cost = LEVEL_COSTS[entry.level];
+      const cost = LEVEL_COSTS[entry.rarity]?.[entry.level];
       if(!threshold || entry.count < threshold) return;
       if(coins < cost){ alert(`Pas assez de pièces — il te faut 🪙${cost} (tu as 🪙${coins})`); return; }
       coins -= cost;
@@ -654,7 +665,7 @@ auth.onAuthStateChanged(async (user)=>{
 let packBusy = false;
 const PACKS = {
   commun:  {cooldownMs: 45*1000, count:1, label:"Pack Commun",  btnId:"openCommunBtn", cdId:"cdCommun"},
-  rarete:  {cooldownMs: 3*60*1000, count:3, label:"Pack Rareté",  btnId:"openRareteBtn", cdId:"cdRarete"},
+  rarete:  {cooldownMs: 10*60*1000, count:3, label:"Pack Rareté",  btnId:"openRareteBtn", cdId:"cdRarete"},
   mega:  {cooldownMs: 60*60*1000, count:5, label:"Pack Mega",  btnId:"openMegaBtn", cdId:"cdMega"}
 };
 // Les timers vivent dans packTimes, synchronisé via Firestore (scores/{uid}.packTimes).
