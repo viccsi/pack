@@ -1,7 +1,7 @@
 // ================= PAGE D'ACCUEIL =================
 // À chaque mise à jour : change le numéro de version et décris les changements ci-dessous.
 // Une ligne = un changement. Tu peux utiliser un peu de HTML (<b>gras</b>). Liste vide [] = pas de bloc "Nouveautés".
-const APP_VERSION = "1.4";
+const APP_VERSION = "1.3.1";
 const UPDATE_NOTES = ["<b>Economie</b> : le coût des améliorations change en fonction de la rareté de la carte<br><b>Timer pack</b> : les packs rares prennent désormais 10min à se recharger"];
 
 (function initSplash(){
