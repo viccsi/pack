@@ -4,10 +4,9 @@
 
 window.PDP_BOSS_DATA = {
 
-  BOSSES: [
+  BOSS: [
     {
-      id: "boss 1",
-      name: "Boss 1",
+      id: "boss 1", name: "Boss 1", 
       hp: 20,
       requiredLevel: 1,
       need: [
@@ -17,8 +16,7 @@ window.PDP_BOSS_DATA = {
       ]
     },
     {
-      id: "boss 2",
-      name: "Boss 2",
+      id: "boss 2", name: "Boss 2", 
       hp: 40,
       requiredLevel: 2,
       need: [
@@ -28,8 +26,7 @@ window.PDP_BOSS_DATA = {
       ]
     },
     {
-      id: "boss 3",
-      name: "Boss 3",
+      id: "boss 3", name: "Boss 3",
       hp: 70,
       requiredLevel: 3,
       need: [
