@@ -968,11 +968,10 @@ window.addEventListener("beforeunload", e=>{
 // ---- À PERSONNALISER ----
 // name : nom du boss (affiché dans la bulle une fois débloqué) · hp : cœurs du boss
 // need : nombre de cartes DIFFÉRENTES découvertes à avoir, par rareté (commune / rare / epique / legendaire)
-const BOSSES = [
-  {id:"boss 1", name:"Boss 1", hp:20, requiredLevel: 1, need:[{rarity:"commune", n:8}, {rarity:"rare", n:4}, {rarity:"epique", n:1}]},
-  {id:"boss 2", name:"Boss 2", hp:40, requiredLevel: 2, need:[{rarity:"commune", n:6, level:2}, {rarity:"rare", n:6}, {rarity:"epique", n:4}]},
-  {id:"boss 3", name:"Boss 3", hp:70, requiredLevel: 3, need:[{rarity:"commune", n:6, level:3}, {rarity:"rare", n:6, level:2}, {rarity:"epique", n:5}, {rarity:"legendaire", n:1}]},
-];
+
+// On récupère les données des boss depuis boss.js
+const { BOSS } = window.PDP_BOSS_DATA;
+
 const CARD_HP = 5;      // cœurs d'une carte
 const DECK_SIZE = 3;    // cartes dans le deck
 const FIGHT_RULES = {attackDamage:1, defenseHeal:2, sneakyDamage:3};   // attaque bat sournois / défense bat attaque / sournois bat défense
@@ -1075,7 +1074,7 @@ function renderBoss()
 function renderBossRoad(area) {
   // Conteneur général : chemin à gauche, informations à droite
   let html = `<div class="boss-layout"><div class="boss-road">`;
-  BOSSES.forEach((b, i) => {
+  BOSS.forEach((b, i) => {
     const open = bossReady(b);
     if (i > 0) {
       html += `<div class="boss-link${open ? "" : " locked"}"></div>`;
@@ -1097,7 +1096,7 @@ function renderBossRoad(area) {
       <span class="boss-hint">Touche un boss pour voir les cartes requises.</span>
     </div>`;
   } else {
-    const b = BOSSES[bossSel], ok = bossReady(b);
+    const b = BOSS[bossSel], ok = bossReady(b);
     const rows = bossNeeds(b).map(r => {
       const have = bossCount(r.rarity, r.level);
       const met = have >= r.n;
@@ -1134,7 +1133,7 @@ function hpRechargeText(entry){
 
 // affiche ecran de selection de cartes pour le combat
 function renderBossSelect(area){
-  const b = BOSSES[bossSel];
+  const b = BOSS[bossSel];
   const mine = cards.filter(c =>
     collection[c.name] &&
     collection[c.name].level >= b.requiredLevel
@@ -1183,7 +1182,7 @@ function renderBossSelect(area){
 }
  
 function bossStartFight(){
-  const b = BOSSES[bossSel];
+  const b = BOSS[bossSel];
   // Vérifie que le deck contient 3 cartes distinctes.
   if(bossPicked.length !== DECK_SIZE ||
      new Set(bossPicked).size !== DECK_SIZE){
@@ -1223,7 +1222,7 @@ function bossStartFight(){
 
 // affiche ecran de combat
 function renderBossFight(area){
-  const f = bossFight, b = BOSSES[bossSel];
+  const f = bossFight, b = BOSS[bossSel];
   const pct = Math.max(0, f.bossHp) / b.hp * 100;
   const deck = f.deck.map((d,i) => {
     const cls = d.hp <= 0 ? "dead" : (i === f.active ? "active" : "wait");
@@ -1253,7 +1252,7 @@ function renderBossFight(area){
 }
  
 function bossEndBox(){
-  const f = bossFight, won = f.over === "win", b = BOSSES[bossSel];
+  const f = bossFight, won = f.over === "win", b = BOSS[bossSel];
   const left = f.deck.filter(d => d.hp > 0).length;
   return `<div class="bf-end">
     <div class="bf-endbox">
@@ -1288,7 +1287,7 @@ function bossShake(id){
 }
  
 async function bossPlay(a){
-  const f = bossFight, b = BOSSES[bossSel];
+  const f = bossFight, b = BOSS[bossSel];
   if(!f || f.busy || f.over) return;
   // Interdit une 3e action identique consécutive
   if(a === f.lastP && f.streakP >= 2) return;
@@ -1393,7 +1392,7 @@ document.getElementById("bossArea").addEventListener("click", e => {
     return renderBoss();
   }
   if(t.closest("#bossFightBtn")){
-    if(bossSel < 0 || !bossReady(BOSSES[bossSel])) return;
+    if(bossSel < 0 || !bossReady(BOSS[bossSel])) return;
     bossPicked = []; bossScreen = "select";
     return renderBoss();
   }
