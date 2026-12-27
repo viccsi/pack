@@ -1069,7 +1069,7 @@ function regenerateCardHp(entry, card){
 
 async function onBossVictory(index, boss){
   // Récompenses en pièces selon la difficulté du boss
-  const reward = [10, 25, 50][index];
+  const reward = [10, 25, 50, 75][index];
   coins += reward;
   bossProgress[boss.id] = boss.hp;
   // Sauvegarde les pièces et la collection
