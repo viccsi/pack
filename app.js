@@ -1,8 +1,19 @@
 // ================= PAGE D'ACCUEIL =================
 // À chaque mise à jour : change le numéro de version et décris les changements ci-dessous.
 // Une ligne = un changement. Tu peux utiliser un peu de HTML (<b>gras</b>). Liste vide [] = pas de bloc "Nouveautés".
-const APP_VERSION = "1.3.1";
-const UPDATE_NOTES = ["<b>Economie</b> : le coût des améliorations change en fonction de la rareté de la carte<br><b>Timer pack</b> : les packs rares prennent désormais 10min à se recharger"];
+const {
+  APP_VERSION,
+  UPDATE_NOTES,
+  points,
+  coinRewards,
+  DAILY_REWARD,
+  MAX_DUPLICATE_COINS,
+  labels,
+  weights,
+  LEVEL_SCORE_MULT,
+  LEVEL_THRESHOLDS,
+  LEVEL_COSTS
+} = window.PDP_CONFIG;
 
 (function initSplash(){
   const splash = document.getElementById("splash");
@@ -24,13 +35,6 @@ const UPDATE_NOTES = ["<b>Economie</b> : le coût des améliorations change en f
   splash.focus();
 })();
 
-// ---- Pool de cartes ----
-const points = {commune:1, rare:5, epique:20, legendaire:50};
-// pièces gagnées par carte tirée (indépendant des points du classement)
-const coinRewards = {commune:1, rare:5, epique:20, legendaire:50};
-const DAILY_REWARD = 50;   // pièces offertes une fois par jour
-const MAX_DUPLICATE_COINS = 10;   // pièces données quand on tire une carte déjà au niveau max
-const labels = {commune:"Commune", rare:"Rare", epique:"Épique", legendaire:"Légendaire"};
 
 const rawPool = {
   commune: ["Firmin","Rayane","Cône Nir","Rafael","Louis","Vic","Edouard","Théo","Simon","Jules","Jonas","Johanna","CSI","Semoule Infinie"],
@@ -85,7 +89,6 @@ for(const [rarity, names] of Object.entries(rawPool)){
   }
 }
 
-const weights = {commune:74, rare:20, epique:5, legendaire:1};
 function drawCard(){
   const pool = [];
   for(const [r,w] of Object.entries(weights)){
@@ -97,7 +100,6 @@ function drawCard(){
 }
 
 // ---- Score : somme, pour chaque carte possédée, de (points de sa rareté) × (multiplicateur de son niveau) ----
-const LEVEL_SCORE_MULT = {1:1, 2:3, 3:6, 4:10, 5:15};
 function cardScore(rarity, level){ return points[rarity] * (LEVEL_SCORE_MULT[level] || 1); }
 function computeScore(){
   let total = 0;
@@ -122,19 +124,7 @@ let lastBadge = -1;   // dernier nombre affiché sur la pastille (pour déclench
 // dernière ouverture de chaque pack (timestamp ms), synchronisée entre appareils via Firestore
 let packTimes = {commun:0, rarete:0, mega:0};
 let unsubscribeSelf = null;   // écouteur temps réel sur le document du joueur
-// seuil de copies + coût en pièces pour passer du niveau courant au suivant
-const LEVEL_THRESHOLDS = {1:4, 2:8, 3:16, 4:32}; // niveau 5 = max, pas de seuil
-const LEVEL_COSTS_COMMUN = {1:10, 2:25, 3:50, 4:100};
-const LEVEL_COSTS_RARE = {1:25, 2:50, 3:100, 4:500};
-const LEVEL_COSTS_EPIQUE = {1:50, 2:100, 3:500, 4:1000};
-const LEVEL_COSTS_LEG = {1:100, 2:500, 3:1000, 4:2500};
 
-const LEVEL_COSTS = {
-  commune: LEVEL_COSTS_COMMUN,
-  rare: LEVEL_COSTS_RARE,
-  epique: LEVEL_COSTS_EPIQUE,
-  legendaire: LEVEL_COSTS_LEG
-};
 
 function localKey(){ return uid ? "pdp_account_"+uid : ""; }
 function loadLocalCache(){
