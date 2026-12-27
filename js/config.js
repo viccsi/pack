@@ -7,7 +7,6 @@
 // ---- VERSION DU JEU ----
 window.PDP_CONFIG = {
   APP_VERSION: "1.3.1",
-
   UPDATE_NOTES: [
     "<b>Economie</b> : le coût des améliorations change en fonction de la rareté de la carte<br><b>Timer pack</b> : les packs rares prennent désormais 10min à se recharger"
   ],
@@ -30,8 +29,8 @@ window.PDP_CONFIG = {
     legendaire: 50
   },
 
-  DAILY_REWARD: 50,
-  MAX_DUPLICATE_COINS: 10,
+  DAILY_REWARD: 50, // pièces offertes une fois par jour
+  MAX_DUPLICATE_COINS: 10, // pièces données quand on tire une carte déjà au niveau max
 
   // ---- PROBABILITÉS DE TIRAGE ----
   // Plus le nombre est élevé, plus la rareté est fréquente.
@@ -44,7 +43,7 @@ window.PDP_CONFIG = {
   },
 
   // ---- SCORE ----
-  // le calcul est : points*multiplicateur
+  // Score : somme, pour chaque carte possédée, de (points de sa rareté) × (multiplicateur de son niveau)
   
   //points par rareté
   points: {
