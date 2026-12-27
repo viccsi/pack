@@ -436,17 +436,9 @@ function renderCollection(){
 }
 
 // ---- Firebase (auth + classement) ----
-const firebaseConfig = {
-  apiKey: "AIzaSyDkBjbMuD-yT7yUl4i5Hs9pb0iYxD3fz4A",
-  authDomain: "pack-aba2f.firebaseapp.com",
-  projectId: "pack-aba2f",
-  storageBucket: "pack-aba2f.firebasestorage.app",
-  messagingSenderId: "647377058412",
-  appId: "1:647377058412:web:f566d2d5b690ef8da93649"
-};
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
-const firestore = firebase.firestore();
+
+// Récupération des services Firebase
+const { auth, firestore } = window.PDP_FIREBASE;
 
 function usernameToEmail(u){
   return u.toLowerCase().replace(/[^a-z0-9_-]/g, "") + "@pack.local";
