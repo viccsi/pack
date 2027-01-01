@@ -6,8 +6,8 @@ window.PDP_CARD_DATA = {
 
   // Noms des cartes classés par rareté
   rawPool: {
-    commune: ["Firmin","Rayane","Cône Nir","Rafael","Louis","Vic","Edouard","Théo","Simon","Jules","Jonas","Johanna","CSI","Semoule Infinie"],
-    rare: ["Poulet agressif","La Qualitat","Mercato","Giclette","Palmier","Paillasson", "Chasseur de grenouilles", "2CV", "RunInLyon", "Marco Polo"],
+    commune: ["Firmin","Rayane","Cône Nir","Rafael","Louis","Vic","Edouard","Théo","Simon","Jules","Jonas","Johanna","CSI","Semoule Infinie", "BK"],
+    rare: ["Poulet agressif","La Qualitat","Mercato","Giclette","Palmier","Paillasson", "Chasseur de grenouilles", "2CV", "RunInLyon", "Marco Polo", "Girafe"],
     epique: ["234 Player", "1v1 Troupeau","Jesus", "Trio de choc","Pension","Minecraft","Euros en force"],
     legendaire: ["Mecs de st laurent","Gémal","Triple Identité"]
   },
@@ -29,6 +29,7 @@ window.PDP_CARD_DATA = {
       "Johanna": "./images/johanna.png",
       "CSI": "./images/csi.png",
       "Semoule Infinie": "./images/semoule.png",
+      "BK": "./images/bk.png",
     //--RARE--
       "Poulet agressif": "./images/poulet.png",
       "La Qualitat": "./images/qualitat.png",
@@ -40,6 +41,7 @@ window.PDP_CARD_DATA = {
       "2CV": "./images/2CV.png",
       "RunInLyon": "./images/run.png",
       "Marco Polo": "./images/marco.png",
+      "Girafe": "./images/girafe.png",
     //--EPIQUE--
       "234 Player": "./images/234player.png",
       "1v1 Troupeau": "./images/1v1.png",
