@@ -1404,7 +1404,7 @@ function renderLeaderboard(docs){
       <td>${escapeHtml(r.pseudo || "Joueur")}</td>
       <td>${Number(r.score)||0}</td>
       <td>${found}/${total}</td>
-      <td>${maxed}/${total}</td>
+      <td>${maxed}</td>
       <td>${Number(r.packsOpened)||0}</td>
     </tr>`;
   });
