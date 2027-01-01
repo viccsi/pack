@@ -1392,6 +1392,7 @@ function renderLeaderboard(docs){
 
   const total = cards.length;
   const MAX_LEVEL = Object.keys(LEVEL_THRESHOLDS).length + 1; // 5
+  const medals = ["🥇","🥈","🥉"];
   let html = "<table><tr><th class='rank'>#</th><th>Pseudo</th><th>Score</th><th>Découvertes</th><th>★ Max</th><th>Packs</th></tr>";
   rows.forEach((r,i)=>{
     const mine = r.uid && r.uid === uid ? "me" : "";
@@ -1400,7 +1401,7 @@ function renderLeaderboard(docs){
     const found = owned.length;
     const maxed = owned.filter(c => Number(r.collection[c.name].level) >= MAX_LEVEL).length;
     html += `<tr class="${mine}">
-      <td class="rank">${i+1}</td>
+      <td class="rank">${medals[i] || (i+1)}</td>
       <td>${escapeHtml(r.pseudo || "Joueur")}</td>
       <td>${Number(r.score)||0}</td>
       <td>${found}/${total}</td>
